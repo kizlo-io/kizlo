@@ -1,12 +1,12 @@
 import { describe, expectTypeOf, it } from "vitest"
+import { serverIntrospection } from "../../../../introspection"
 import type { EmailService } from "../email/service"
-import { createKizlo } from "../kizlo"
+import { createServerClient } from "../server"
 import type { SettingsService } from "../settings/service"
 import { createWordPressClient, wpEndpoint } from "./endpoint"
 import type { WordPressTransport } from "./transport"
 import type {
 	ActiveWordPressClient,
-	WP_CallOptions,
 	WP_Client,
 	WP_Endpoint,
 	WP_EndpointData,
@@ -15,6 +15,7 @@ import type {
 	WP_EndpointPath,
 	WP_EndpointResult,
 	WP_Failure,
+	WP_Method,
 	WP_Result,
 	WP_Success,
 	WP_TypedHeaders,
@@ -33,21 +34,15 @@ type Endpoints = {
 
 describe("WP_Client", () => {
 	it("turns an endpoint leaf into the call that runs it", () => {
-		expectTypeOf<WP_Client<Endpoints>["books"]["retrieve"]>().toEqualTypeOf<
-			(input: { identifier: string }, options?: WP_CallOptions) => Promise<Retrieve>
-		>()
+		expectTypeOf<WP_Client<Endpoints>["books"]["retrieve"]>().toEqualTypeOf<WP_Method<{ identifier: string }, Retrieve>>()
 	})
 
 	it("makes input optional when every field is", () => {
-		expectTypeOf<WP_Client<Endpoints>["books"]["list"]>().toEqualTypeOf<
-			(input?: { page?: number }, options?: WP_CallOptions) => Promise<List>
-		>()
+		expectTypeOf<WP_Client<Endpoints>["books"]["list"]>().toEqualTypeOf<WP_Method<{ page?: number }, List>>()
 	})
 
 	it("makes input optional when the endpoint takes none", () => {
-		expectTypeOf<WP_Client<Endpoints>["books"]["count"]>().toEqualTypeOf<
-			(input?: Record<string, never>, options?: WP_CallOptions) => Promise<List>
-		>()
+		expectTypeOf<WP_Client<Endpoints>["books"]["count"]>().toEqualTypeOf<WP_Method<Record<string, never>, List>>()
 	})
 
 	it("passes `any` through so a project compiles before its first generation", () => {
@@ -147,12 +142,12 @@ describe("createWordPressClient", () => {
 
 /**
  * The migrated modules address their routes by path rather than holding a WordPress shape of their
- * own, so these assert against whatever this repo's `introspection.ts` currently declares.
+ * own, so these assert against whatever this repo's `serverIntrospection.ts` currently declares.
  */
 describe("addressing an endpoint by path", () => {
 	it("exposes only generated raw operation paths", () => {
-		const path: WP_EndpointPath = "kizlo.postTypes.post.retrieve"
-		expectTypeOf(path).toEqualTypeOf<"kizlo.postTypes.post.retrieve">()
+		const path: WP_EndpointPath = "kizlo.post_types.post.retrieve"
+		expectTypeOf(path).toEqualTypeOf<"kizlo.post_types.post.retrieve">()
 		// @ts-expect-error public procedure names do not become fake raw endpoints
 		const publicProcedure: WP_EndpointPath = "woocommerce.products.get"
 		// @ts-expect-error unknown raw endpoint path
@@ -167,9 +162,9 @@ describe("addressing an endpoint by path", () => {
 	})
 
 	it("resolves an endpoint's input, path parameter included", () => {
-		expectTypeOf<WP_EndpointInput<"kizlo.settings.postTypes.update">>().toHaveProperty("params")
-		expectTypeOf<WP_EndpointInput<"kizlo.settings.postTypes.update">["params"]>().toHaveProperty("slug")
-		expectTypeOf<WP_EndpointInput<"kizlo.seo.sitemaps.listUrls">>().toEqualTypeOf<{
+		expectTypeOf<WP_EndpointInput<"kizlo.settings.post_types.update">>().toHaveProperty("params")
+		expectTypeOf<WP_EndpointInput<"kizlo.settings.post_types.update">["params"]>().toHaveProperty("slug")
+		expectTypeOf<WP_EndpointInput<"kizlo.seo.sitemaps.list_urls">>().toEqualTypeOf<{
 			params: {
 				key: string
 				type: "post_type" | "taxonomy"
@@ -188,7 +183,7 @@ describe("addressing an endpoint by path", () => {
 
 /**
  * The routes WordPress serves and Kizlo only describes. Asserted against this repo's generated
- * `introspection.ts`, so a contract that stops matching the call sites fails here rather than in the
+ * `serverIntrospection.ts`, so a contract that stops matching the call sites fails here rather than in the
  * procedure that makes the call.
  */
 describe("described WordPress core routes", () => {
@@ -212,17 +207,17 @@ describe("described WordPress core routes", () => {
 	})
 
 	it("types a list filter as the array core declares it to be", async () => {
-		expectTypeOf(await wordpress.menuItems.list({ query: { menus: [4], status: ["publish"] } })).toEqualTypeOf<
-			WP_EndpointResult<"menuItems.list">
+		expectTypeOf(await wordpress.menu_items.list({ query: { menus: [4], status: ["publish"] } })).toEqualTypeOf<
+			WP_EndpointResult<"menu_items.list">
 		>()
 		// @ts-expect-error a bare value is collapsed to a list before the call, never sent as one
-		await wordpress.menuItems.list({ query: { menus: 4 } })
+		await wordpress.menu_items.list({ query: { menus: 4 } })
 		// @ts-expect-error only the statuses WordPress publishes
-		await wordpress.menuItems.list({ query: { status: ["nonsense"] } })
+		await wordpress.menu_items.list({ query: { status: ["nonsense"] } })
 	})
 
 	it("types the pagination headers resolveList reads off a list", () => {
-		type Success = Extract<WP_EndpointResult<"menuItems.list">, { error: null }>
+		type Success = Extract<WP_EndpointResult<"menu_items.list">, { error: null }>
 		const headers = null as unknown as Success["headers"]
 
 		expectTypeOf(headers.get("x-wp-total")).toEqualTypeOf<string>()
@@ -231,7 +226,7 @@ describe("described WordPress core routes", () => {
 	})
 
 	it("keeps headers callable before the endpoint result is narrowed", async () => {
-		const response = await wordpress.kizlo.postTypes.post.list()
+		const response = await wordpress.kizlo.post_types.post.list()
 		const total = response.headers.get("x-wp-total")
 
 		expectTypeOf(total).toEqualTypeOf<string | null>()
@@ -246,7 +241,7 @@ describe("described WordPress core routes", () => {
 
 /**
  * The WooCommerce routes the plugin describes and WooCommerce serves. Asserted against this repo's
- * generated `introspection.ts` the same way the core block above is, so a WooCommerce release that moves
+ * generated `serverIntrospection.ts` the same way the core block above is, so a WooCommerce release that moves
  * one of these shapes fails here rather than inside the integration that calls it.
  */
 describe("described WooCommerce routes", () => {
@@ -261,15 +256,15 @@ describe("described WooCommerce routes", () => {
 	})
 
 	it("types each cart mutation with the arguments WooCommerce registered", async () => {
-		expectTypeOf(await wordpress.woocommerce.store.cart.addItem.create({ body: { id: 4, quantity: 2, variation: [] } })).toEqualTypeOf<
-			WP_EndpointResult<"woocommerce.store.cart.addItem.create">
+		expectTypeOf(await wordpress.woocommerce.store.cart.add_item.create({ body: { id: 4, quantity: 2, variation: [] } })).toEqualTypeOf<
+			WP_EndpointResult<"woocommerce.store.cart.add_item.create">
 		>()
-		expectTypeOf<WP_EndpointInput<"woocommerce.store.cart.updateItem.create">["body"]>().toHaveProperty("key")
-		expectTypeOf<WP_EndpointInput<"woocommerce.store.cart.applyCoupon.create">["body"]>().toHaveProperty("code")
+		expectTypeOf<WP_EndpointInput<"woocommerce.store.cart.update_item.create">["body"]>().toHaveProperty("key")
+		expectTypeOf<WP_EndpointInput<"woocommerce.store.cart.apply_coupon.create">["body"]>().toHaveProperty("code")
 		// @ts-expect-error remove-item takes the item key, never the product ID
-		await wordpress.woocommerce.store.cart.removeItem.create({ body: { id: 4 } })
-		// Every cart route answers with the whole cart, which is what lets one deserializer serve them all.
-		expectTypeOf<WP_EndpointData<"woocommerce.store.cart.addItem.create">>().toEqualTypeOf<
+		await wordpress.woocommerce.store.cart.remove_item.create({ body: { id: 4 } })
+		// Every cart mutation returns the same complete cart contract.
+		expectTypeOf<WP_EndpointData<"woocommerce.store.cart.add_item.create">>().toEqualTypeOf<
 			WP_EndpointData<"woocommerce.store.cart.retrieve">
 		>()
 	})
@@ -278,19 +273,19 @@ describe("described WooCommerce routes", () => {
 	 * WooCommerce registers these arguments without `required`, then reads them in the handler
 	 * regardless, so the plugin marks them and these are the calls that stop compiling because of it.
 	 * A bare mutation is the one worth guarding hardest: every property being optional is what made
-	 * the whole input argument optional, so `removeItem()` used to be a call you could write.
+	 * the whole input argument optional, so `remove_item()` used to be a call you could write.
 	 */
 	it("refuses a cart mutation missing what its handler reads", async () => {
 		// @ts-expect-error the cart cannot add an unnamed product
-		await wordpress.woocommerce.store.cart.addItem.create({ quantity: 2 })
+		await wordpress.woocommerce.store.cart.add_item.create({ quantity: 2 })
 		// @ts-expect-error an update names the item it changes and the quantity to change it to
-		await wordpress.woocommerce.store.cart.updateItem.create({ key: "a1b2" })
+		await wordpress.woocommerce.store.cart.update_item.create({ key: "a1b2" })
 		// @ts-expect-error removal is by item key, and there is no cart-wide default
-		await wordpress.woocommerce.store.cart.removeItem.create()
+		await wordpress.woocommerce.store.cart.remove_item.create()
 		// @ts-expect-error both coupon operations name a code
-		await wordpress.woocommerce.store.cart.applyCoupon.create()
+		await wordpress.woocommerce.store.cart.apply_coupon.create()
 		// @ts-expect-error and neither treats an absent one as "whichever is applied"
-		await wordpress.woocommerce.store.cart.removeCoupon.create()
+		await wordpress.woocommerce.store.cart.remove_coupon.create()
 	})
 
 	/**
@@ -299,13 +294,13 @@ describe("described WooCommerce routes", () => {
 	 */
 	it("leaves an operation callable when its arguments really are optional", async () => {
 		expectTypeOf(await wordpress.woocommerce.store.cart.retrieve()).toEqualTypeOf<WP_EndpointResult<"woocommerce.store.cart.retrieve">>()
-		expectTypeOf(await wordpress.woocommerce.store.cart.updateCustomer.create()).toEqualTypeOf<
-			WP_EndpointResult<"woocommerce.store.cart.updateCustomer.create">
+		expectTypeOf(await wordpress.woocommerce.store.cart.update_customer.create()).toEqualTypeOf<
+			WP_EndpointResult<"woocommerce.store.cart.update_customer.create">
 		>()
 		// `CartController::add_to_cart()` fills a null quantity with the product's minimum, and a
 		// variation only means anything on a variable product, so neither is required alongside the ID.
-		expectTypeOf(await wordpress.woocommerce.store.cart.addItem.create({ body: { id: 4 } })).toEqualTypeOf<
-			WP_EndpointResult<"woocommerce.store.cart.addItem.create">
+		expectTypeOf(await wordpress.woocommerce.store.cart.add_item.create({ body: { id: 4 } })).toEqualTypeOf<
+			WP_EndpointResult<"woocommerce.store.cart.add_item.create">
 		>()
 	})
 
@@ -317,14 +312,14 @@ describe("described WooCommerce routes", () => {
 		await wordpress.woocommerce.store.products.list({ query: { stock_status: ["nonsense"] } })
 		// @ts-expect-error `context` is undeclared, so no caller can reshape the response
 		await wordpress.woocommerce.store.products.list({ query: { context: "edit" } })
-		expectTypeOf<NonNullable<WP_EndpointInput<"woocommerce.store.products.collectionData.retrieve">["query"]>>().toHaveProperty(
+		expectTypeOf<NonNullable<WP_EndpointInput<"woocommerce.store.products.collection_data.retrieve">["query"]>>().toHaveProperty(
 			"calculate_price_range",
 		)
 		expectTypeOf<NonNullable<WP_EndpointInput<"woocommerce.store.products.list">["query"]>["date_column"]>().toEqualTypeOf<
 			"date" | "date_gmt" | "modified" | "modified_gmt" | undefined
 		>()
 		expectTypeOf<
-			NonNullable<WP_EndpointInput<"woocommerce.store.products.collectionData.retrieve">["query"]>["date_column"]
+			NonNullable<WP_EndpointInput<"woocommerce.store.products.collection_data.retrieve">["query"]>["date_column"]
 		>().toEqualTypeOf<"date" | "date_gmt" | "modified" | "modified_gmt" | undefined>()
 	})
 
@@ -359,12 +354,12 @@ describe("described WooCommerce routes", () => {
 			},
 		}
 
-		expectTypeOf(await wordpress.woocommerce.store.checkout.updateById(order)).toEqualTypeOf<
-			WP_EndpointResult<"woocommerce.store.checkout.updateById">
+		expectTypeOf(await wordpress.woocommerce.store.checkout.update_by_id(order)).toEqualTypeOf<
+			WP_EndpointResult<"woocommerce.store.checkout.update_by_id">
 		>()
-		expectTypeOf<WP_EndpointInput<"woocommerce.store.checkout.updateById">["params"]["id"]>().toEqualTypeOf<string>()
+		expectTypeOf<WP_EndpointInput<"woocommerce.store.checkout.update_by_id">["params"]["id"]>().toEqualTypeOf<string>()
 		// @ts-expect-error the order is required, since it is the path
-		await wordpress.woocommerce.store.checkout.updateById({ key: "wc_order_x" })
+		await wordpress.woocommerce.store.checkout.update_by_id({ key: "wc_order_x" })
 	})
 
 	it("reaches the REST v3 routes the Store API has no answer for", async () => {
@@ -416,8 +411,9 @@ describe("described WooCommerce routes", () => {
 
 	it("keeps Kizlo-owned order routes apart from WooCommerce's Store API", () => {
 		// @ts-expect-error the removed merge endpoint no longer contributes a cart subtree
-		wordpress.woocommerce.kizlo.cart
-		expectTypeOf<WP_EndpointResult<"woocommerce.kizlo.orders.manageStock">>().not.toBeNever()
+		wordpress.woocommerce.kizlo.cart.merge
+		expectTypeOf<WP_EndpointResult<"woocommerce.kizlo.cart.retrieve">>().not.toBeNever()
+		expectTypeOf<WP_EndpointResult<"woocommerce.kizlo.orders.manage_stock">>().not.toBeNever()
 		expectTypeOf<WP_EndpointResult<"woocommerce.store.cart.retrieve">>().not.toBeNever()
 		expectTypeOf<WP_EndpointData<"woocommerce.store.cart.retrieve">>().not.toHaveProperty("guest_token")
 	})
@@ -471,17 +467,17 @@ describe("services bound to the generated client", () => {
 	})
 })
 
-describe("createKizlo WordPress access", () => {
-	const server = createKizlo()
-	const { wordpress } = server
-
+describe("direct server WordPress access", () => {
+	const wordpress = createServerClient({
+		serverIntrospection,
+		credentials: { url: "https://wp.example", username: "admin", password: "secret" },
+	})
 	it("retains generated endpoint inference", async () => {
+		expectTypeOf(await wordpress.comments.retrieve.call({ params: { id: 7 } })).toEqualTypeOf<WP_EndpointData<"comments.retrieve">>()
 		expectTypeOf(await wordpress.comments.retrieve({ params: { id: 7 } })).toEqualTypeOf<WP_EndpointResult<"comments.retrieve">>()
 		// @ts-expect-error a generated numeric ID rejects strings
 		wordpress.comments.retrieve({ params: { id: "7" } })
-		// @ts-expect-error the internal context is no longer a public API
-		server.context
-		// @ts-expect-error the configured client is read-only
-		server.wordpress = wordpress
+		// @ts-expect-error the former integration server is removed
+		wordpress.context
 	})
 })

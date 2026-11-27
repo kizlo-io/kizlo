@@ -35,6 +35,15 @@ use WP_REST_Terms_Controller;
  */
 final class CoreControllers
 {
+    /** Match WordPress dispatch when delegating directly to a controller. */
+    public static function permissionError(mixed $permission): ?\WP_Error
+    {
+        if (is_wp_error($permission)) return $permission;
+        return $permission === false || $permission === null
+            ? new \WP_Error('rest_forbidden', __('Sorry, you are not allowed to do that.'), ['status' => rest_authorization_required_code()])
+            : null;
+    }
+
     public static function forPostType(string $slug): WP_REST_Posts_Controller
     {
         $object = get_post_type_object($slug);

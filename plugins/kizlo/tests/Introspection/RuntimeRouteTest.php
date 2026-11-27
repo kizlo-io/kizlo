@@ -145,6 +145,48 @@ class RuntimeRouteTest extends IntrospectionTestCase
         );
     }
 
+    public function test_custom_access_runs_the_permission_callback_and_is_published(): void
+    {
+        $this->registerWidgets([
+            'access' => 'custom',
+            'permission_callback' => static fn(WP_REST_Request $request) => $request->get_header('X-Cart-Proof') === 'valid'
+                ? true
+                : new \WP_Error('missing_proof', 'Cart proof required.', ['status' => 403]),
+        ]);
+        $this->boot();
+        wp_set_current_user(0);
+
+        $denied = $this->dispatch('POST', '/kizlo/v1/widgets', ['customer_id' => 42]);
+        $this->assertSame(403, $denied->get_status());
+        $this->assertSame('missing_proof', $denied->get_data()['code']);
+
+        $request = new WP_REST_Request('POST', '/kizlo/v1/widgets');
+        $request->set_param('customer_id', 42);
+        $request->set_header('X-Cart-Proof', 'valid');
+        $this->assertSame(42, $this->server->dispatch($request)->get_data()['received']);
+        $this->assertSame('custom', $this->document()['apis']['acme.widgets']['paths']['/widgets']['create']['access']);
+    }
+
+    public function test_custom_access_without_a_permission_callback_registers_nothing(): void
+    {
+        $this->setExpectedIncorrectUsage('kizlo_register_route');
+        $this->registerWidgets(['access' => 'custom']);
+        $this->boot();
+
+        $this->assertArrayNotHasKey('/kizlo/v1/widgets', $this->server->get_routes());
+        $this->assertArrayNotHasKey('acme.widgets', $this->document()['apis']);
+        $this->assertErrorContains($this->errors(), 'Custom routes require a permission callback.');
+    }
+
+    public function test_an_explicit_admin_callback_cannot_bypass_administrator_access(): void
+    {
+        $this->registerWidgets(['access' => 'admin', 'permission_callback' => '__return_true']);
+        $this->boot();
+        wp_set_current_user(0);
+
+        $this->assertSame(401, $this->dispatch('POST', '/kizlo/v1/widgets', ['customer_id' => 42])->get_status());
+    }
+
     public function test_a_route_without_a_callback_is_reported_and_registers_nothing(): void
     {
         $this->setExpectedIncorrectUsage('kizlo_register_route');
@@ -183,7 +225,7 @@ class RuntimeRouteTest extends IntrospectionTestCase
         sort($expected, SORT_STRING);
 
         $this->assertSame($expected, $operation['errors']);
-        $this->assertSame(['201', '400', '401', '403'], array_map('strval', array_keys($operation['responses'])));
+        $this->assertSame(['201', '400', '401', '403', '503'], array_map('strval', array_keys($operation['responses'])));
         $this->assertSame('kizlo.error', $operation['responses'][401]['body']['$ref']);
         $this->assertSame('kizlo.error', $operation['responses'][403]['body']['$ref']);
     }

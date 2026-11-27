@@ -5,6 +5,7 @@ import type {
 	IntrospectionResponse,
 	IntrospectionSchema,
 } from "./introspection"
+import { projectBrowserIntrospection } from "./project"
 import { WordPressTransport } from "./transport"
 import type { WP_EndpointDefinition } from "./types"
 
@@ -21,9 +22,11 @@ function pascal(value: string): string {
 	return /^[0-9]/.test(result) ? `N${result}` : result || "Anonymous"
 }
 
-export function camel(value: string): string {
-	const result = pascal(value)
-	return `${result[0]?.toLowerCase() ?? ""}${result.slice(1)}`
+export function snake(value: string): string {
+	return value
+		.replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+		.replace(/[^A-Za-z0-9]+/g, "_")
+		.toLowerCase()
 }
 
 function schemaName(id: string): string {
@@ -174,6 +177,9 @@ function renderType(schema: IntrospectionSchema, context: RenderContext, indent 
 			case "boolean":
 				if (schema.enum?.length) type = schema.enum.map(literal).join(" | ")
 				else type = schema.type === "integer" || schema.type === "number" ? "number" : schema.type
+				break
+			case "null":
+				type = "null"
 				break
 			case "file":
 				type = "Blob"
@@ -386,7 +392,7 @@ interface WordPressEndpointEntry {
 	namespace: string
 	path: string
 	operationId: string
-	/** An operation is declared in snake_case, and reaches the client camelized like every path segment above it. */
+	/** An operation is declared in snake_case, and keeps snake_case on the client. */
 	member: string
 	operation: IntrospectionOperation
 }
@@ -401,7 +407,7 @@ function endpointTree(document: IntrospectionDocument): WordPressEndpointNode {
 	for (const [apiId, api] of sortedEntries(document.apis)) {
 		let node = root
 		for (const segment of apiId.split(".")) {
-			const key = camel(segment)
+			const key = snake(segment)
 			let child = node.children.get(key)
 			if (!child) {
 				child = { children: new Map(), endpoints: [] }
@@ -411,7 +417,7 @@ function endpointTree(document: IntrospectionDocument): WordPressEndpointNode {
 		}
 		for (const [path, operations] of sortedEntries(api.paths)) {
 			for (const [operationId, operation] of sortedEntries(operations)) {
-				node.endpoints.push({ apiId, namespace: api.namespace, path, operationId, member: camel(operationId), operation })
+				node.endpoints.push({ apiId, namespace: api.namespace, path, operationId, member: snake(operationId), operation })
 			}
 		}
 	}
@@ -441,6 +447,7 @@ export function endpointDefinition(entry: Pick<WordPressEndpointEntry, "namespac
 		.map(([status]) => status)
 	return {
 		namespace: entry.namespace,
+		access: entry.operation.access ?? "admin",
 		path: entry.path,
 		method: entry.operation.method,
 		pathParameters,
@@ -462,6 +469,7 @@ function renderRecord(value: Record<string, string | undefined>): string {
 function renderDefinition(definition: WP_EndpointDefinition): string {
 	const members = [
 		`namespace: ${literal(definition.namespace)}`,
+		`access: ${literal(definition.access)}`,
 		`path: ${literal(definition.path)}`,
 		`method: ${literal(definition.method)}`,
 		`pathParameters: [${definition.pathParameters.map(literal).join(", ")}]`,
@@ -489,7 +497,7 @@ function renderEndpointNode(node: WordPressEndpointNode, indent: string): string
 		const result = endpointName(entry.apiId, entry.operationId, "EndpointResult")
 		const documentation = jsdoc(entry.operation.description ?? entry.operation.summary, entry.operation.deprecated, indent)
 		const definition = renderDefinition(endpointDefinition(entry))
-		entries.push(`${documentation}${indent}${property(entry.member)}: wpEndpoint<${input}, ${result}>(${definition}),`)
+		entries.push(`${documentation}${indent}${property(entry.member)}: /* @__PURE__ */ wpEndpoint<${input}, ${result}>(${definition}),`)
 	}
 	if (entries.length === 0) return "{}"
 	return `{\n${entries.join("\n")}\n${indent.slice(0, -1)}}`
@@ -521,12 +529,12 @@ function renderCustomFieldsRegistry(document: IntrospectionDocument): string[] {
 		const prefix = (match[1] ?? "")
 			.split(".")
 			.filter(Boolean)
-			.map((segment) => `${camel(segment)}.`)
+			.map((segment) => `${snake(segment)}.`)
 			.join("")
-		const namespace = match[2] === "post-types" ? "postTypes" : "taxonomies"
+		const namespace = match[2] === "post-types" ? "post_types" : "taxonomies"
 		const slug = match[3]
 		if (!slug) continue
-		entries.push(`\t\t${JSON.stringify(`${prefix}${namespace}.${camel(slug)}`)}: ${schemaName(id)}["kizlo"]["custom"]`)
+		entries.push(`\t\t${JSON.stringify(`${prefix}${namespace}.${snake(slug)}`)}: ${schemaName(id)}["kizlo"]["custom"]`)
 	}
 	return entries
 }
@@ -547,7 +555,7 @@ function transportMethods(): Set<string> {
 function assertUniqueGeneratedNames(document: IntrospectionDocument): void {
 	const reserved = transportMethods()
 	for (const apiId of Object.keys(document.apis)) {
-		const namespace = camel(apiId.split(".")[0] ?? apiId)
+		const namespace = snake(apiId.split(".")[0] ?? apiId)
 		if (reserved.has(namespace)) {
 			throw new Error(`Cannot generate api ${apiId}: namespace ${namespace} would shadow the transport method of the same name.`)
 		}
@@ -572,7 +580,7 @@ function assertUniqueGeneratedNames(document: IntrospectionDocument): void {
 
 /**
  * Namespaces and operations share one object at every level of the tree, and both reach it
- * camelized, so two names differing only in their separators claim the same member. Generating them
+ * normalized to snake_case, so two names differing only in their separators claim the same member. Generating them
  * both would leave whichever came last as the only one a caller can reach.
  */
 function assertUniqueClientMembers(node: WordPressEndpointNode, path: string[] = []): void {
@@ -596,11 +604,14 @@ const RUNTIME_TYPES = ["WP_Failure", "WP_Success", "WP_TransportFailure"]
 
 function renderRegistries(tree: WordPressEndpointNode, document: IntrospectionDocument): string {
 	const endpoints = renderEndpointRegistry(tree)
-	const customFields = renderCustomFieldsRegistry(document)
+	const custom_fields = renderCustomFieldsRegistry(document)
 	return [
 		`declare module "kizlo" {`,
 		`\tinterface WordPressClientRegistry {`,
-		`\t\tintrospection: typeof introspection`,
+		`\t\tobject: typeof serverIntrospection`,
+		`\t}`,
+		`\tinterface BrowserClientRegistry {`,
+		`\t\tobject: typeof browserIntrospection`,
 		`\t}`,
 		`\tinterface WordPressEndpointRegistry {`,
 		...endpoints,
@@ -608,8 +619,14 @@ function renderRegistries(tree: WordPressEndpointNode, document: IntrospectionDo
 		`\tinterface WordPressSchemaRegistry {`,
 		...sortedEntries(document.schemas).map(([id]) => `\t\t${JSON.stringify(id)}: ${schemaName(id)}`),
 		`\t}`,
+		`\tinterface WordPressEventRegistry {`,
+		...sortedEntries(document.events ?? {}).map(
+			([type, event]) =>
+				`\t\t${JSON.stringify(type)}: ${renderType(event.data, { names: new Map(Object.keys(document.schemas).map((id) => [id, schemaName(id)])), schemas: new Map(Object.entries(document.schemas)) })}`,
+		),
+		`\t}`,
 		`\tinterface WordPressCustomFieldsRegistry {`,
-		...customFields,
+		...custom_fields,
 		`\t}`,
 		`}`,
 	].join("\n")
@@ -620,12 +637,16 @@ function renderRegistries(tree: WordPressEndpointNode, document: IntrospectionDo
  * erase at build.
  */
 function kizloImports(body: string, hasEndpoints: boolean): string {
-	const types = new Set(["WP_Client", ...["WP_Endpoint", ...RUNTIME_TYPES].filter((name) => new RegExp(`\\b${name}\\b`).test(body))])
-	const values = hasEndpoints ? ["wpEndpoint"] : []
-	return [...types, ...values]
-		.sort()
-		.map((name) => (types.has(name) ? `type ${name}` : name))
-		.join(", ")
+	const types = [
+		"WP_Client",
+		"WP_Introspection",
+		...(/\bWP_Event\b/.test(body) ? ["WP_Event"] : []),
+		...["WP_Endpoint", ...RUNTIME_TYPES].filter((name) => new RegExp(`\\b${name}\\b`).test(body)),
+	]
+	return [
+		`import type { ${types.sort().join(", ")} } from "kizlo"`,
+		...(hasEndpoints ? ['import { wpEndpoint } from "kizlo/browser"'] : []),
+	].join("\n")
 }
 
 /** Where one declaration landed in the generated source, and what produced it. */
@@ -669,14 +690,25 @@ export function generateWordPressModule(document: IntrospectionDocument): Genera
 	const body = rendered.map((declaration) => declaration.text).join(DECLARATION_SEPARATOR)
 	const endpointBody = renderEndpointNode(tree, "\t")
 
+	const eventBody = sortedEntries(document.events ?? {})
+		.map(
+			([type, event]) =>
+				`\t${JSON.stringify(type)}: { type: ${JSON.stringify(type)}, data: ${JSON.stringify(eventJsonSchema(event.data, context)).replace(/"__proto__":/g, '["__proto__"]:')} } as WP_Event<${JSON.stringify(type)}, ${renderType(event.data, context)}>`,
+		)
+		.join(",\n")
 	const moduleBody = [
 		body,
-		`export const introspection = ${endpointBody}`,
-		`export type WordPressClient = WP_Client<typeof introspection>`,
+		`export const eventIntrospection = {\n${eventBody}\n}`,
+		`const serverEndpoints = ${endpointBody}`,
+		`export const serverIntrospection = serverEndpoints as WP_Introspection<typeof serverEndpoints, "server">`,
+		`const browserEndpoints = ${renderEndpointNode(endpointTree(projectBrowserIntrospection(document)), "\t")}`,
+		`export const browserIntrospection = browserEndpoints as WP_Introspection<typeof browserEndpoints, "browser">`,
+		`export type WordPressClient = WP_Client<typeof serverIntrospection>`,
+		`export type BrowserClient = WP_Client<typeof browserIntrospection>`,
 		renderRegistries(tree, document),
 	].join(DECLARATION_SEPARATOR)
 
-	const imports = `import { ${kizloImports(moduleBody, endpointBody !== "{}")} } from "kizlo"`
+	const imports = kizloImports(moduleBody, endpointBody !== "{}")
 	// `moduleBody` opens with `body`, so the preamble's length is where the first declaration starts.
 	const preamble = `${GENERATED_HEADER}// Introspection ${document.hash}\n\n${imports}\n\n`
 
@@ -692,4 +724,81 @@ export function generateWordPressModule(document: IntrospectionDocument): Genera
 
 export function generateWordPressClient(document: IntrospectionDocument): string {
 	return generateWordPressModule(document).source
+}
+
+/** Translate the existing introspection vocabulary for the server's JSON Schema validator. */
+function eventJsonSchema(schema: IntrospectionSchema, context: RenderContext): Record<string, unknown> {
+	const definitions = new Map<string, Record<string, unknown>>()
+	const convert = (schema: IntrospectionSchema): Record<string, unknown> => {
+		if (schema.$ref) {
+			const id = schema.$ref
+			const target = context.schemas.get(id)
+			if (!target) throw new Error(`Unknown event schema ${id}`)
+			if (!definitions.has(id)) {
+				definitions.set(id, {})
+				definitions.set(id, convert(target))
+			}
+			const reference = { $ref: `#/$defs/${id.replace(/~/g, "~0").replace(/\//g, "~1")}` }
+			return schema.nullable ? { anyOf: [reference, { type: "null" }] } : reference
+		}
+		if (schema.type === "file") throw new Error("Event payloads cannot contain files")
+		const result: Record<string, unknown> = {}
+		const properties = eventProperties(schema, context, [])
+		for (const [key, value] of Object.entries(schema)) {
+			if (
+				value === undefined ||
+				[
+					"required",
+					"nullable",
+					"$ref",
+					"$extends",
+					"properties",
+					"items",
+					"anyOf",
+					"oneOf",
+					"patternProperties",
+					"additionalProperties",
+				].includes(key)
+			)
+				continue
+			if (key === "exclusiveMinimum" || key === "exclusiveMaximum") {
+				if (value === true) result[key] = schema[key === "exclusiveMinimum" ? "minimum" : "maximum"]
+			} else result[key] = value
+		}
+		if (schema.properties || schema.$extends) {
+			result.properties = Object.fromEntries(sortedEntries(properties).map(([key, child]) => [key, convert(child)]))
+			result.required = sortedEntries(properties)
+				.filter(([, child]) => child.required)
+				.map(([key]) => key)
+		}
+		if (schema.items) result.items = convert(schema.items)
+		for (const key of ["anyOf", "oneOf"] as const) if (schema[key]) result[key] = schema[key].map(convert)
+		if (schema.patternProperties)
+			result.patternProperties = Object.fromEntries(sortedEntries(schema.patternProperties).map(([key, child]) => [key, convert(child)]))
+		if (schema.additionalProperties !== undefined)
+			result.additionalProperties =
+				typeof schema.additionalProperties === "boolean" ? schema.additionalProperties : convert(schema.additionalProperties)
+		if (schema.type === "object" && result.additionalProperties === undefined) result.additionalProperties = true
+		return schema.nullable ? { anyOf: [result, { type: "null" }] } : result
+	}
+	const root = convert(schema)
+	return definitions.size ? { ...root, $defs: Object.fromEntries([...definitions].sort(([a], [b]) => a.localeCompare(b))) } : root
+}
+
+function eventProperties(schema: IntrospectionSchema, context: RenderContext, stack: string[]): Record<string, IntrospectionSchema> {
+	const inherited: Record<string, IntrospectionSchema> = {}
+	const parents = schema.$ref
+		? [schema.$ref]
+		: schema.$extends
+			? Array.isArray(schema.$extends)
+				? schema.$extends
+				: [schema.$extends]
+			: []
+	for (const id of parents) {
+		if (stack.includes(id)) throw new Error(`Recursive event schema ${id} is not supported`)
+		const parent = context.schemas.get(id)
+		if (!parent) throw new Error(`Unknown event schema ${id}`)
+		Object.assign(inherited, eventProperties(parent, context, [...stack, id]))
+	}
+	return { ...inherited, ...schema.properties }
 }

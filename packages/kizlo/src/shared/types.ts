@@ -1,10 +1,5 @@
 import type { CookieOptions, CookieWithOptions } from "@kizlo/shared"
-import type { NestedClient } from "@orpc/client"
 import type { ListMetadata } from "./schema"
-
-export type AnyContext = Record<PropertyKey, any>
-
-export type AnyNestedClient = NestedClient<any>
 
 export type HTTPMethod = "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | "HEAD"
 
@@ -25,10 +20,14 @@ export type CookiesGetAll = () => Promise<{ name: string; value: string }[] | nu
 export type CookiesDeleteAll = (cookies: { name: string; options?: CookieOptions }[]) => Promise<void> | void
 
 export interface CookiesAdapter {
+	/** Stable identity of the current request's cookie jar; never a stored session token. */
+	getScope?(): object | Promise<object>
+	/** Default Secure flag for cookies whose caller has not specified one. */
+	isSecure?(): boolean | Promise<boolean>
 	/** Write the given cookies, each with its options. */
 	setAll: CookiesSetAll
 	/** Read all cookies as name/value pairs, or `null` when none are available. */
 	getAll: CookiesGetAll
 	/** Delete the named cookies, honoring each entry's options (e.g. `path`). */
-	deleteAll: CookiesDeleteAll
+	delete_all: CookiesDeleteAll
 }

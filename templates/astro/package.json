@@ -13,6 +13,7 @@
 	},
 	"dependencies": {
 		"@astrojs/node": "catalog:",
+		"@kizlo/woocommerce": "workspace:*",
 		"astro": "catalog:",
 		"kizlo": "workspace:*"
 	},

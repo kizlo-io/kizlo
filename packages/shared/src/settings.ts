@@ -411,7 +411,78 @@ export interface PostStatusDefinition {
 	protected: boolean
 }
 
+export interface AuthSettings {
+	audience_required: boolean
+	authorized_parties_required: boolean
+	untrusted_claim_prefixes: string[]
+	webhook_verify_issuer: boolean
+	webhook_verify_audience: boolean
+	webhook_require_expiration: boolean
+	webhook_clock_tolerance: number
+	webhook_timestamp_claim: string
+	webhook_required_claims: AuthSettings["required_claims"]
+	webhook_event_id_source: "payload" | "body_hash"
+	webhook_event_types: { from: string; to: string; subject_claim?: string; time_claim?: string }[]
+	webhook_event_data_fields: string[]
+	webhook_event_time_fallback_claim: string
+	provider: "disabled" | "clerk" | "kinde" | "auth0" | "supabase" | "custom"
+	issuer: string
+	key_source: "jwks" | "public_key" | "shared_secret"
+	jwks_url: string
+	public_key: string
+	shared_secret: string
+	algorithm: "RS256" | "ES256" | "HS256" | "HS384" | "HS512"
+	audience: string
+	authorized_parties: string[]
+	allowed_origins: string[]
+	clock_tolerance: number
+	subject_claim: string
+	email_claim: string
+	email_verified_claim: string
+	first_name_claim: string
+	last_name_claim: string
+	required_claims: {
+		claim: string
+		operator: "present" | "nonempty_string" | "equals" | "not_equals" | "one_of" | "contains" | "not_contains" | "not_ends_with"
+		value?: unknown
+	}[]
+	webhook_secret: string
+	webhook_protocol: "" | "standard" | "hmac" | "jwt" | "header"
+	webhook_message_id_header: string
+	webhook_timestamp_header: string
+	webhook_standard_signature_header: string
+	webhook_hmac_algorithm: "sha256" | "sha384" | "sha512"
+	webhook_signature_header: string
+	webhook_signature_encoding: "hex" | "base64"
+	webhook_signature_prefix: string
+	webhook_secret_encoding: "raw" | "base64"
+	webhook_token_header: string
+	webhook_token_prefix: string
+	webhook_key_source: "jwks" | "public_key" | "shared_secret"
+	webhook_algorithm: "RS256" | "ES256" | "HS256" | "HS384" | "HS512"
+	webhook_jwks_url: string
+	webhook_public_key: string
+	webhook_issuer: string
+	webhook_audience: string
+	webhook_event_id_claim: string
+	webhook_event_type_claim: string
+	webhook_event_data_claim: string
+	webhook_event_subject_claim: string
+	webhook_event_time_claim: string
+	webhook_timestamp_format: "unix" | "iso8601"
+	webhook_max_age: number
+}
+
+export interface CaptchaSettings {
+	provider: "disabled" | "recaptcha" | "turnstile" | "hcaptcha" | "friendly" | "arkose" | "altcha"
+	secret: string
+	sitekey: string
+	min_score: number
+}
+
 export interface Settings {
+	auth?: AuthSettings
+	captcha?: CaptchaSettings
 	site: SiteSettings
 	brand: BrandSettings
 	identity: IdentitySettings

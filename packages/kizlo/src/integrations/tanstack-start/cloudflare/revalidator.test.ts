@@ -1,9 +1,8 @@
 import { signWebhook } from "@kizlo/shared"
 import { expect, test, vi } from "vitest"
 import z from "zod/v4"
-import { Kizlo } from "../../../kizlo"
-import { createIntegration } from "../../../shared/integration"
-import { createEventHandler } from "../../../webhook"
+import { eventIntrospection } from "../../../../../../introspection"
+import { createEventHandler, createWebhookHandler } from "../../../webhook"
 import { SETTINGS_EVENT_TYPES, SETTINGS_INDEXED_EVENT_TYPES } from "../../../webhook/schema"
 import { createCdnHeaders, withCloudflare } from "../cloudflare"
 import { type RevalidatorOptions, revalidator } from "./revalidator"
@@ -19,7 +18,8 @@ vi.mock("@tanstack/start-server-core/request-response", () => ({
 const product = (id: number) => `product:${id}`
 const category = (id: number) => `category:${id}`
 const options: RevalidatorOptions = {
-	postTypes: {
+	eventIntrospection,
+	post_types: {
 		product: { resourceTag: product, collectionTags: ({ affected_terms }) => (affected_terms.product_cat ?? []).map(category) },
 		guide: { resourceTag: (id) => `guide:${id}`, collectionTags: () => ["guides"] },
 	},
@@ -32,16 +32,16 @@ const post = (affected_terms: unknown = { product_cat: [10, 20] }) => ({
 })
 async function send(
 	event: unknown,
-	config: RevalidatorOptions = options,
+	config: Partial<RevalidatorOptions> = options,
 	extras: ReturnType<typeof createEventHandler>[] = [],
 	origin = "https://shop.example",
 	cache = { invalidate: vi.fn(async (_targets: { tags?: string[] }) => ({ success: true })) },
 ) {
-	const server = new Kizlo({
-		baseUrl: "https://shop.example/api",
-		siteSecret: "secret",
-		credentials: { url: "https://wp.example", username: "a", password: "b" },
-		integrations: [revalidator(config), createIntegration({ id: "custom", events: extras })],
+	const handler = createWebhookHandler({
+		eventIntrospection,
+		secret: "secret",
+		logger: { error() {} },
+		events: [revalidator({ origin: "https://shop.example", ...config, eventIntrospection }), ...extras],
 	})
 	const payload = JSON.stringify(event)
 	const timestamp = new Date()
@@ -59,7 +59,7 @@ async function send(
 		fetch: async (request: Request, { context }: { context: object }) => {
 			storage.current = { request, values: context }
 			try {
-				return await server.handler(request)
+				return await handler(request)
 			} finally {
 				storage.current = undefined
 			}
@@ -151,7 +151,7 @@ test("global settings mode retains targeted content rules and never falls back a
 test("batches the complete target set and stops on first rejected batch", async () => {
 	const cache = { invalidate: vi.fn(async (_targets: { tags?: string[] }) => ({ success: true })) }
 	const config = {
-		postTypes: { product: { resourceTag: product, collectionTags: () => Array.from({ length: 1001 }, (_, id) => `scope:${id}`) } },
+		post_types: { product: { resourceTag: product, collectionTags: () => Array.from({ length: 1001 }, (_, id) => `scope:${id}`) } },
 	}
 	const success = await send(post(), config, [], undefined, cache)
 	expect(success.response.status).toBeLessThan(300)
@@ -169,12 +169,12 @@ test("validates all callbacks before provider effects and rejects promises/malfo
 		},
 		() => Promise.resolve(["later"]),
 	]) {
-		const config = { postTypes: { product: { resourceTag: product, collectionTags } } } as RevalidatorOptions
+		const config = { eventIntrospection, post_types: { product: { resourceTag: product, collectionTags } } } as RevalidatorOptions
 		const { response, cache } = await send(post(), config)
 		expect(response.status).toBe(503)
 		expect(cache.invalidate).not.toHaveBeenCalled()
 	}
-	expect(() => revalidator({ settings: { "wrong.event": () => [] } } as RevalidatorOptions)).toThrow()
+	expect(() => revalidator({ eventIntrospection, settings: { "wrong.event": () => [] } } as RevalidatorOptions)).toThrow()
 })
 
 test("required failures await other handlers; legacy failures remain log-only", async () => {

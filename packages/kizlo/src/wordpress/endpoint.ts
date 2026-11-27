@@ -8,6 +8,9 @@ import type { WP_CallOptions, WP_Client, WP_Endpoint, WP_EndpointDefinition, WP_
  * is inert until a transport runs it.
  */
 export function wpEndpoint<TInput, TResult>(definition: WP_EndpointDefinition): WP_Endpoint<TInput, TResult> {
+	if (!["public", "authenticated", "custom", "admin"].includes(definition.access)) {
+		throw new TypeError("Endpoint access metadata is missing or invalid. Run kizlo generate.")
+	}
 	return definition
 }
 
@@ -67,6 +70,7 @@ export function buildWordPressRequest(definition: WP_EndpointDefinition, input: 
 	const hasBody = definition.requestContentType !== undefined
 	return {
 		request: {
+			access: definition.access,
 			base: `/wp-json/${definition.namespace}`,
 			path,
 			method: definition.method,
@@ -91,7 +95,7 @@ function isEndpoint(value: object): value is WP_EndpointDefinition {
 }
 
 function createCaller(definition: WP_EndpointDefinition, transport: WordPressTransport) {
-	return async (input: WP_RequestParts = {}, options?: WP_CallOptions) => {
+	const caller = async (input: WP_RequestParts = {}, options?: WP_CallOptions) => {
 		const built = buildWordPressRequest(definition, input)
 		// Nothing was sent, so this reports the shape a transport failure has: status 0, no headers.
 		if (built.error) return { data: null, status: 0, headers: new Headers(), error: built.error }
@@ -103,6 +107,13 @@ function createCaller(definition: WP_EndpointDefinition, transport: WordPressTra
 
 		return transport.request({ ...built.request, ...rest, ...(query ? { searchParams: query } : {}) })
 	}
+	return Object.assign(caller, {
+		call: async (input?: WP_RequestParts, options?: WP_CallOptions) => {
+			const result = await caller(input, options)
+			if (result.error) throw result.error
+			return result.data
+		},
+	})
 }
 
 /** A transport member, bound so it still works once read off the proxy rather than the transport. */
@@ -125,7 +136,7 @@ function isInertKey(key: PropertyKey): boolean {
  * Stands in for a path the generated tree does not have, so the failure names the path instead of
  * arriving as `undefined` and becoming `is not a function` two property accesses later.
  *
- * It keeps proxying, because the absent key can be a whole subtree rather than the leaf: `postTypes`
+ * It keeps proxying, because the absent key can be a whole subtree rather than the leaf: `post_types`
  * going missing has to survive `.post.list` before anything is called. Calling it resolves to the
  * shape a request that never left already has, so a caller branches on `response.error` for this the
  * way it does for a path parameter that could not be interpolated.
@@ -148,6 +159,10 @@ function missingEndpoint(path: string): unknown {
 
 	return new Proxy(call, {
 		get(target, key) {
+			if (key === "call")
+				return async () => {
+					throw (await call()).error
+				}
 			if (isInertKey(key)) return Reflect.get(target, key)
 			return missingEndpoint(`${path}.${String(key)}`)
 		},

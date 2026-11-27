@@ -8,7 +8,10 @@ import {
 	tryCatchSync,
 } from "@kizlo/shared"
 import { z } from "zod"
+import { createIntegrationContext, type IntegrationContext } from "../shared/context"
+import type { IntegrationHooks } from "../shared/integration"
 import { UNEXPECTED_BODY_SNIPPET_LENGTH, WP_AUTH_HEADER_KEY, WP_AUTH_TYPE } from "./constants"
+import { createWordPressClient } from "./endpoint"
 import { WP_Error } from "./error"
 import type { WordPressCredentials, WP_List, WP_ListMetadata, WP_RequestContentType, WP_RequestInput, WP_Result } from "./types"
 import { isWordPressResourceError } from "./utils"
@@ -18,7 +21,11 @@ const clientIpSchema = z.union([z.ipv4(), z.ipv6()])
 export interface WordPressTransportOptions {
 	/** Resolve a trusted IP for this invocation. Missing or invalid IPs are omitted. */
 	getClientIp?: () => Promisify<string | null>
-	credentials: WordPressCredentials
+	credentials?: WordPressCredentials
+	/** Public WordPress origin for direct clients without service credentials. */
+	url?: string
+	integrations?: readonly IntegrationHooks[]
+	getContext?: () => IntegrationContext
 	onResponse?: (headers: Headers) => void
 	onResult?: (result: WordPressTransportResult) => void
 }
@@ -30,9 +37,11 @@ export interface WordPressTransportResult {
 }
 
 export class WordPressTransport {
+	private readonly getContext: () => IntegrationContext
 	private readonly getClientIp?: WordPressTransportOptions["getClientIp"]
 	private readonly siteBase: string
 	private readonly authHeader: string
+	private readonly integrations: readonly IntegrationHooks[]
 	/** Called with the response headers of every non-transport-error response, so callers can observe
 	 * per-response signals (e.g. the plugin version header) without threading them through every method. */
 	private readonly onResponse?: (headers: Headers) => void
@@ -40,15 +49,32 @@ export class WordPressTransport {
 	private readonly onResult?: (result: WordPressTransportResult) => void
 
 	constructor(context: WordPressTransportOptions) {
-		const credentialBytes = new TextEncoder().encode(`${context.credentials.username}:${context.credentials.password}`)
+		const siteUrl = context.credentials?.url ?? context.url
+		if (!siteUrl) throw new TypeError("A WordPress URL is required")
+		const parsedUrl = new URL(siteUrl)
+		if (!["http:", "https:"].includes(parsedUrl.protocol) || parsedUrl.username || parsedUrl.password) {
+			throw new TypeError("Use an HTTP(S) WordPress URL without embedded credentials")
+		}
+		const credentialBytes = new TextEncoder().encode(
+			context.credentials ? `${context.credentials.username}:${context.credentials.password}` : "",
+		)
 		let binary = ""
 		for (const byte of credentialBytes) binary += String.fromCharCode(byte)
 		const encoded = btoa(binary)
-		this.authHeader = `${WP_AUTH_TYPE} ${encoded}`
-		this.siteBase = context.credentials.url.endsWith("/") ? context.credentials.url : `${context.credentials.url}/`
+		this.authHeader = context.credentials ? `${WP_AUTH_TYPE} ${encoded}` : ""
+		this.integrations = context.integrations ?? []
+		this.siteBase = siteUrl.endsWith("/") ? siteUrl : `${siteUrl}/`
 		this.onResponse = context.onResponse
 		this.onResult = context.onResult
 		this.getClientIp = context.getClientIp
+		this.getContext =
+			context.getContext ??
+			createIntegrationContext({
+				url: siteUrl,
+				runtime: typeof window === "undefined" ? "server" : "browser",
+				introspection: {},
+				wordpress: createWordPressClient(this, {}),
+			}).snapshot
 	}
 
 	public async post<TData, TCode extends string = never>(
@@ -239,63 +265,105 @@ export class WordPressTransport {
 					for (const [key, value] of params) resolved.searchParams.append(key, value)
 				}
 				url = resolved.toString()
-				return this.#send(input, resolved)
+				return this.#send(input, resolved, (preparedUrl) => {
+					url = preparedUrl
+				})
 			})(),
 		)
 		return { outcome, url }
 	}
 
-	async #send(input: WP_RequestInput, url: URL): Promise<Response> {
+	async #send(input: WP_RequestInput, url: URL, setUrl: (url: string) => void): Promise<Response> {
+		if (url.origin !== new URL(this.siteBase).origin) throw new TypeError("Requests must stay on the configured WordPress origin")
 		const body = this.#serializeBody(input.body, input.requestContentType)
-		const isFormData = body instanceof FormData
-
-		const headers: Record<string, string> = {
-			...(body !== undefined && !isFormData && { "Content-Type": input.requestContentType ?? "application/json" }),
+		const headers = new Headers({
+			...(body !== undefined && !(body instanceof FormData) && { "Content-Type": input.requestContentType ?? "application/json" }),
 			...input.headers,
-			[WP_AUTH_HEADER_KEY]: this.authHeader,
-		}
-
+		})
 		const { signal } = input
 		signal?.throwIfAborted()
-		let clientIp: string | undefined
-		if (this.getClientIp && url.origin === new URL(this.siteBase).origin) {
-			// Header names are case-insensitive; a caller must not override the trusted resolver.
-			for (const name of Object.keys(headers)) if (name.toLowerCase() === "x-real-ip") delete headers[name]
-			let onAbort = () => {}
-			try {
-				const resolving = Promise.resolve().then(() => this.getClientIp?.())
-				const value = await (signal
-					? Promise.race([
-							resolving,
-							new Promise<never>((_, reject) => {
-								onAbort = () => reject(signal.reason)
-								signal.addEventListener("abort", onAbort, { once: true })
-							}),
-						])
-					: resolving)
-				const parsed = clientIpSchema.safeParse(value)
-				if (parsed.success) clientIp = parsed.data
-			} finally {
-				signal?.removeEventListener("abort", onAbort)
-			}
-			if (clientIp) headers["x-real-ip"] = clientIp
-		}
-
-		const hasBody = !["GET", "DELETE", "HEAD", "OPTIONS"].includes(input.method)
-
-		const response = await fetch(url.toString(), {
-			headers,
+		let request = new Request(url, {
 			method: input.method,
+			headers,
+			credentials: "omit",
 			...(signal ? { signal } : {}),
-			// Do not let fetch carry the visitor IP to a redirect destination.
-			...(clientIp ? { redirect: "manual" as const } : {}),
-			...(hasBody && body !== undefined ? { body } : {}),
+			...(!["GET", "DELETE", "HEAD", "OPTIONS"].includes(input.method) && body !== undefined ? { body } : {}),
 		})
+		let replaced = false
+		const access = input.access ?? "admin"
+		const hookContext = Object.freeze({ ...this.getContext(), access })
+		for (const integration of this.integrations) {
+			const hookSignal = signal && replaced ? AbortSignal.any([signal, request.signal]) : (signal ?? request.signal)
+			const next = await this.#withSignal(() => integration.onRequest?.(request, hookContext), hookSignal)
+			if (next !== undefined) {
+				if (!(next instanceof Request)) throw new TypeError("onRequest must return a Request or nothing")
+				request = next
+				replaced = true
+			}
+		}
+		const finalUrl = new URL(request.url)
+		if (finalUrl.origin !== new URL(this.siteBase).origin || finalUrl.username || finalUrl.password) {
+			throw new TypeError("Requests must stay on the configured WordPress origin")
+		}
+		setUrl(request.url)
+		if (access === "admin" && this.authHeader) request.headers.set(WP_AUTH_HEADER_KEY, this.authHeader)
+		const requestSignal = signal && replaced ? AbortSignal.any([signal, request.signal]) : (signal ?? request.signal)
+		let clientIp: string | undefined
+		if (this.getClientIp) {
+			request.headers.delete("x-real-ip")
+			const value = await this.#withSignal(() => this.getClientIp?.(), requestSignal)
+			const parsed = clientIpSchema.safeParse(value)
+			if (parsed.success) {
+				clientIp = parsed.data
+				request.headers.set("x-real-ip", clientIp)
+			}
+		}
+		requestSignal.throwIfAborted()
+		request = new Request(request, {
+			credentials: "omit",
+			signal: requestSignal,
+			...(["authorization", "nonce"].some((name) => request.headers.has(name)) ? { cache: "no-store", redirect: "error" } : {}),
+			...(clientIp ? { redirect: "manual" } : {}),
+		})
+		// Preserve ordinary-read deduplication; caller signals and request replacements own cancellation.
+		let response = await fetch(request, signal || replaced ? { signal: requestSignal } : undefined)
 		if (clientIp && [301, 302, 303, 307, 308].includes(response.status)) {
-			await response.body?.cancel()
+			void response.body?.cancel().catch(() => {})
 			throw new TypeError("WordPress redirects are not allowed when forwarding a client IP")
 		}
+		try {
+			for (const integration of this.integrations) {
+				const next = await this.#withSignal(() => integration.onResponse?.(response, request, hookContext), requestSignal)
+				if (next !== undefined) {
+					if (!(next instanceof Response)) throw new TypeError("onResponse must return a Response or nothing")
+					if (next.body !== response.body && !response.bodyUsed) void response.body?.cancel().catch(() => {})
+					response = next
+				}
+			}
+		} catch (error) {
+			void response.body?.cancel().catch(() => {})
+			throw error
+		}
 		return response
+	}
+
+	async #withSignal<T>(action: () => T | Promise<T>, signal?: AbortSignal): Promise<T> {
+		signal?.throwIfAborted()
+		let onAbort = () => {}
+		try {
+			const pending = Promise.resolve().then(action)
+			return await (signal
+				? Promise.race([
+						pending,
+						new Promise<never>((_, reject) => {
+							onAbort = () => reject(signal.reason)
+							signal.addEventListener("abort", onAbort, { once: true })
+						}),
+					])
+				: pending)
+		} finally {
+			signal?.removeEventListener("abort", onAbort)
+		}
 	}
 
 	#serializeBody(body: unknown, contentType: WP_RequestContentType | undefined): BodyInit | undefined {

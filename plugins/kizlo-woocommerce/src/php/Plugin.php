@@ -9,6 +9,7 @@ use Kizlo\WooCommerce\Modules\Checkout\CheckoutRedirectModule;
 use Kizlo\WooCommerce\Modules\Checkout\AdditionalFieldsModule;
 use Kizlo\WooCommerce\Modules\Checkout\PayPageModule;
 use Kizlo\WooCommerce\Modules\Contract\ContractModule;
+use Kizlo\WooCommerce\Modules\Contract\StorefrontApi;
 use Kizlo\WooCommerce\Modules\Customer\CustomerModule;
 use Kizlo\WooCommerce\Modules\Integration\CoreIntegration;
 use Kizlo\WooCommerce\Modules\Order\OrderModule;
@@ -30,6 +31,7 @@ class Plugin
         CoreIntegration::class,
         WooCommerceModule::class,
         ContractModule::class,
+        StorefrontApi::class,
         ProductModule::class,
         BarcodeModule::class,
         OrderModule::class,
@@ -42,6 +44,7 @@ class Plugin
         VariationListener::class,
         CheckoutRedirectModule::class,
         PayPageModule::class,
+        \Kizlo\WooCommerce\Modules\Presentation\PresentationModule::class,
     ];
 
     private function __construct() {}

@@ -1,8 +1,8 @@
-import { arrayable, BooleanLike, lenient, Metadata, NumberLike } from "@kizlo/shared"
+import { arrayable, BooleanLike, lenient, NumberLike } from "@kizlo/shared"
 import z from "zod/v4"
-import { Seo } from "../seo/schema"
-import { customFieldsSchema, IdentifierInput, ListMetadata, ListOrder } from "../shared/schema"
-import type { WP_CustomFields } from "../wordpress"
+import { IdentifierInput, ListOrder } from "../shared/schema"
+import type { WP_CustomFields, WP_EndpointData } from "../wordpress"
+import type { WP_Schema } from "../wordpress/types"
 
 const WP_CATEGORY_ORDER_BYS = ["id", "include", "name", "slug", "include_slugs", "term_group", "description", "count"] as const
 
@@ -10,23 +10,11 @@ const WP_CATEGORY_ORDER_BYS = ["id", "include", "name", "slug", "include_slugs",
 // CATEGORY
 // ====================================================
 
-export type CategoryCustomFields = WP_CustomFields<"kizlo.taxonomies.category">
-
-export const CategoryCustomFieldsSchema: z.ZodType<CategoryCustomFields, CategoryCustomFields> = customFieldsSchema<CategoryCustomFields>()
-
-export const Category = z.object({
-	id: z.number(),
-	name: z.string(),
-	slug: z.string(),
-	url: z.string().nullable(),
-	description: z.string().nullable(),
-	parent: z.number().nullable(),
-	postCount: z.number(),
-	seo: Seo.nullable(),
-	custom: CategoryCustomFieldsSchema,
-	meta: Metadata,
-})
-export type Category = Omit<z.output<typeof Category>, "custom"> & { custom: CategoryCustomFields }
+type PublicCategory = WP_EndpointData<"categories.retrieve">
+export type CategoryCustomFields = [PublicCategory] extends [never]
+	? WP_CustomFields<"kizlo.taxonomies.category">
+	: NonNullable<PublicCategory["kizlo"]>["custom"]
+export type Category = WP_EndpointData<"kizlo.content.taxonomies.category.retrieve">
 
 // ====================================================
 // RETRIEVE
@@ -36,26 +24,20 @@ export const RetrieveCategoryInput = z.object({
 	identifier: IdentifierInput,
 })
 export type RetrieveCategoryInput = z.input<typeof RetrieveCategoryInput>
+export type CategoryList = WP_EndpointData<"kizlo.content.taxonomies.category.list">
 
-// ====================================================
-// LIST
-// ====================================================
-
-export const CategoryList = z.object({ items: z.array(Category), meta: ListMetadata })
-export type CategoryList = Omit<z.output<typeof CategoryList>, "items"> & { items: Category[] }
-
-export const CategoryOrderBy = z.enum(WP_CATEGORY_ORDER_BYS)
-export type CategoryOrderBy = z.infer<typeof CategoryOrderBy>
+const CategoryOrderBy = z.enum(WP_CATEGORY_ORDER_BYS)
+export type CategoryOrderBy = WP_Schema<"kizlo.final.category_order_by">
 
 export const ListCategoryInput = z.object({
 	page: NumberLike.pipe(z.number().int().min(1)).catch(1).optional(),
-	perPage: lenient(NumberLike.pipe(z.number().int().min(1).max(100))),
+	per_page: lenient(NumberLike.pipe(z.number().int().min(1).max(100))),
 	search: lenient(z.string()),
 	exclude: lenient(arrayable(NumberLike)),
 	include: lenient(arrayable(NumberLike)),
 	order: lenient(ListOrder),
-	orderBy: lenient(CategoryOrderBy),
-	hideEmpty: lenient(BooleanLike),
+	order_by: lenient(CategoryOrderBy),
+	hide_empty: lenient(BooleanLike),
 	parent: lenient(NumberLike),
 	post: lenient(NumberLike),
 	slug: lenient(arrayable(z.string())),

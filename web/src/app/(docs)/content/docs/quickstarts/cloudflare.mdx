@@ -1,29 +1,9 @@
 ---
 title: Cloudflare
-description: Use TanStack Start on Cloudflare with native request context and opt-in CDN caching.
+description: Use optional Workers caching with a direct WordPress frontend.
 ---
 
-Start with the [React quickstart](/docs/quickstarts/tanstack-start/react).
-Use Cloudflare's [Start deployment setup](https://developers.cloudflare.com/workers/framework-guides/web-apps/tanstack-start/)
-for the Vite plugin, Worker configuration and bindings. WordPress can run on any host.
-
-## Register the integrations
-
-```ts title="src/lib/kizlo/server/index.ts"
-import { createKizlo } from "kizlo"
-import { cloudflare } from "kizlo/tanstack-start/cloudflare"
-import { tanstackStart } from "kizlo/tanstack-start/react/server"
-import { introspection } from "./generated"
-
-export const { client, handler } = createKizlo({
-  integrations: [tanstackStart(), cloudflare()],
-  introspection,
-})
-```
-
-`tanstackStart()` maps `VITE_KIZLO_BASE_URL` and WordPress environment variables, and uses Start's
-native request context and cookie helpers. `cloudflare()` adds trusted Cloudflare connection metadata.
-Neither installs an application data cache or requires a second async-storage scope.
+Start with the [React quickstart](/docs/quickstarts/tanstack-start/react) and your framework's native Worker deployment. WordPress remains the API server.
 
 ## Forward Worker bindings
 
@@ -47,38 +27,6 @@ declare module "@tanstack/react-router" {
 }
 ```
 
-To expose bindings to Kizlo procedures, augment `ProcedureContext`:
-
-```ts title="src/kizlo-env.d.ts"
-import "kizlo"
-
-declare module "kizlo" {
-  interface ProcedureContext {
-    env: Env
-    executionCtx: ExecutionContext
-  }
-}
-```
-
-Direct server calls read the active Start request. Outside a Start request, no ambient request values
-are supplied. Core HTTP handlers accept explicit platform values and work without async storage;
-custom runtimes can supply a `requestContext` adapter through `createIntegration()`.
-
-## Mount the API
-
-```ts title="src/routes/api.kizlo.$.ts"
-import { createFileRoute } from "@tanstack/react-router"
-import { createApiHandlers } from "kizlo/tanstack-start/server"
-import { handler } from "@/lib/kizlo/server"
-
-export const Route = createFileRoute("/api/kizlo/$")({
-  server: { handlers: createApiHandlers(handler) },
-})
-```
-
-Kizlo's API responses use `Cache-Control: private, no-store`. Framework route parameters are not
-platform context. Authorize private resources inside their server handlers.
-
 ## Opt pages into CDN caching
 
 Enable native Workers Cache with `cache: { enabled: true }` in your Worker configuration.
@@ -90,13 +38,13 @@ import { createFileRoute } from "@tanstack/react-router"
 import { createCdnHeaders } from "kizlo/tanstack-start/cloudflare"
 
 export const Route = createFileRoute("/product/$slug")({
-  loader: ({ params }) => ({ productId: params.slug }),
+  loader: ({ params }) => ({ product_id: params.slug }),
   headers: ({ loaderData }) => {
     if (!loaderData) return { "Cache-Control": "no-store" }
     return createCdnHeaders({
       maxAge: "1 hour",
       staleWhileRevalidate: "5 minutes",
-      tags: [`product:${loaderData.productId}`],
+      tags: [`product:${loaderData.product_id}`],
     })
   },
 })
@@ -205,6 +153,7 @@ It uses the existing signed `/webhooks` route and never makes a response cacheab
 
 ```ts title="src/lib/kizlo/server/revalidation.ts"
 import { revalidator } from "kizlo/tanstack-start/cloudflare"
+import { eventIntrospection } from "@/lib/kizlo/generated/introspection"
 
 export const tags = {
   product: (id: number) => `product:${id}`,
@@ -212,7 +161,8 @@ export const tags = {
 }
 
 export const contentRevalidation = revalidator({
-  postTypes: {
+    eventIntrospection,
+  post_types: {
     product: {
       resourceTag: tags.product,
       collectionTags: ({ affected_terms }) =>
@@ -224,7 +174,7 @@ export const contentRevalidation = revalidator({
 })
 ```
 
-Put `contentRevalidation` alongside `tanstackStart()` and `cloudflare()` in `integrations`.
+Wrap `contentRevalidation` in `createServerIntegration({ id: "cloudflare-cache", events: [contentRevalidation] })` from `kizlo/server`. Register it in your server client with `siteSecret`, and mount `server.handler` with `createApiHandlers` on the Start webhook route.
 Mount the webhook on the configured public origin and the **same cache-owning Worker entrypoint**
 as the cached pages. Origin mismatch fails; matching origins alone cannot prove entrypoint ownership.
 `settings: "purge"` handles every supported settings event with a full Worker cache purge. Use this

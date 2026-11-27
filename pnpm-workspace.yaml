@@ -4,6 +4,7 @@ packages:
   - tooling/*
   - plugins/*
   - templates/*
+  - playgrounds/*
 
 allowBuilds:
   '@parcel/watcher': true

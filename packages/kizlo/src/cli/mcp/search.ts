@@ -253,7 +253,7 @@ function indexed(route: McpRoute, document: IntrospectionDocument): Indexed {
 	const { input, responses, errors } = route.operation
 	return {
 		id: route.name,
-		// Split on the separators, so `postTypes.book.list` is reachable by any of its segments.
+		// Split on the separators, so `post_types.book.list` is reachable by any of its segments.
 		route: route.name.replace(/[.\-_]/g, " "),
 		path: route.path.replace(/[/{}\-_]/g, " "),
 		namespace: route.namespace,

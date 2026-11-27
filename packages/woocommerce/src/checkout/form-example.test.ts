@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 import { applyCheckoutValidation, matchCheckoutRegisteredFields } from "../../docs/checkout-validation-example"
-import { StorefrontField } from "../storefront/schema"
+import type { StorefrontField } from "../storefront/schema"
 import { checkoutValidationData } from "./validation"
 
 test("consumer handlers receive literal paths and every field/summary message", () => {
@@ -17,12 +17,12 @@ test("consumer handlers receive literal paths and every field/summary message", 
 		},
 	})
 	const definitions = [
-		StorefrontField.parse({
+		{
 			id: "plug/a.b[0]",
 			location: "order",
-			bindings: { other: ["additionalFields", "plug/a.b[0]"] },
+			bindings: { other: ["additional_fields", "plug/a.b[0]"] },
 			label: "Note",
-			optionalLabel: "Note",
+			optional_label: "Note",
 			required: false,
 			hidden: false,
 			type: "text",
@@ -32,7 +32,7 @@ test("consumer handlers receive literal paths and every field/summary message", 
 			index: null,
 			placeholder: null,
 			options: [],
-		}),
+		} satisfies StorefrontField,
 	]
 	const fields: [readonly string[], string][] = []
 	const summary: string[] = []
@@ -41,24 +41,24 @@ test("consumer handlers receive literal paths and every field/summary message", 
 		summary: (message) => summary.push(message),
 	})
 	expect(fields).toEqual([
-		[["billingAddress", "postcode"], "Invalid postcode"],
-		[["billingAddress", "postcode"], "Too short"],
-		[["billingAddress", "taxId"], "Tax ID required"],
-		[["additionalFields", "plug/a.b[0]"], "Note required"],
+		[["billing_address", "postcode"], "Invalid postcode"],
+		[["billing_address", "postcode"], "Too short"],
+		[["billing_address", "tax_id"], "Tax ID required"],
+		[["additional_fields", "plug/a.b[0]"], "Note required"],
 	])
 	expect(summary).toEqual(["Invalid address", "Plugin rejected checkout"])
 })
 
 function definition(id: string, location: "address" | "contact" | "order") {
-	return StorefrontField.parse({
+	return {
 		id,
 		location,
 		bindings:
 			location === "address"
-				? { billing: ["additionalFields", id], shipping: ["additionalFields", id] }
-				: { other: ["additionalFields", id] },
+				? { billing: ["additional_fields", id], shipping: ["additional_fields", id] }
+				: { other: ["additional_fields", id] },
 		label: id,
-		optionalLabel: id,
+		optional_label: id,
 		required: false,
 		hidden: false,
 		type: "text",
@@ -68,7 +68,7 @@ function definition(id: string, location: "address" | "contact" | "order") {
 		index: null,
 		placeholder: null,
 		options: [],
-	})
+	} satisfies StorefrontField
 }
 
 test("standalone matching uses only normalized references and refuses duplicate/conflicting bindings", () => {
@@ -79,8 +79,8 @@ test("standalone matching uses only normalized references and refuses duplicate/
 	// Diagnostic evidence may change without altering the normalized contract.
 	issue.source = "ignored diagnostic"
 	issue.sourcePath = ["ignored", "diagnostic"]
-	expect(matchCheckoutRegisteredFields(issue, [literal])).toEqual(["additionalFields", literal.id])
-	expect(matchCheckoutRegisteredFields(issue, [address])).toEqual(["billingAddress", "additionalFields", address.id])
+	expect(matchCheckoutRegisteredFields(issue, [literal])).toEqual(["additional_fields", literal.id])
+	expect(matchCheckoutRegisteredFields(issue, [address])).toEqual(["billing_address", "additional_fields", address.id])
 	expect(matchCheckoutRegisteredFields(issue, [literal, address])).toBeNull()
 	expect(matchCheckoutRegisteredFields(issue, [literal, literal])).toBeNull()
 	expect(matchCheckoutRegisteredFields(issue, [])).toBeNull()
@@ -108,7 +108,7 @@ test("standalone matching preserves ambiguous, unknown and bare address messages
 	})
 	const issue = explicit.issues[0]
 	if (!issue) throw new Error("Expected shipping reference")
-	expect(matchCheckoutRegisteredFields(issue, [definition(id, "address")])).toEqual(["shippingAddress", "additionalFields", id])
+	expect(matchCheckoutRegisteredFields(issue, [definition(id, "address")])).toEqual(["shipping_address", "additional_fields", id])
 })
 
 test("nested explicit messages cannot select a field from a speculative interpretation", () => {
@@ -136,8 +136,8 @@ test.each(["billing", "shipping"] as const)("standalone matching honors explicit
 	const issue = data.issues[0]
 	if (!issue) throw new Error("Expected address reference")
 	expect(matchCheckoutRegisteredFields(issue, [definition("foo/reference", "address")])).toEqual([
-		`${group}Address`,
-		"additionalFields",
+		`${group}_address`,
+		"additional_fields",
 		"foo/reference",
 	])
 })

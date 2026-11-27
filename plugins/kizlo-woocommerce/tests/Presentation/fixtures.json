@@ -1,0 +1,1906 @@
+[
+	{
+		"model": "cart",
+		"input": {
+			"items": [
+				{
+					"key": "simple-key",
+					"id": 42,
+					"type": "simple",
+					"quantity": 1,
+					"quantity_limits": {
+						"minimum": 1,
+						"maximum": 10,
+						"multiple_of": 1,
+						"editable": true
+					},
+					"name": "Repeated name",
+					"description": "Description",
+					"short_description": "Short description",
+					"sku": "",
+					"low_stock_remaining": 0,
+					"backorders_allowed": true,
+					"show_backorder_badge": false,
+					"sold_individually": false,
+					"permalink": "https://store.example/product/storefront-only",
+					"catalog_visibility": "visible",
+					"images": [
+						{
+							"id": 7,
+							"src": "https://store.example/product.jpg",
+							"thumbnail": "https://store.example/thumb.jpg",
+							"srcset": "product.jpg 1x",
+							"sizes": "100vw",
+							"name": "Product",
+							"alt": "Product",
+							"thumbnail_srcset": "thumb.jpg 1x",
+							"thumbnail_sizes": "300px"
+						}
+					],
+					"variation": [],
+					"item_data": [
+						{
+							"name": "Gift",
+							"value": "yes",
+							"display": "Gift wrapped"
+						}
+					],
+					"prices": {
+						"currency_code": "USD",
+						"currency_symbol": "$",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "$",
+						"currency_suffix": "",
+						"price": "250",
+						"regular_price": "250",
+						"sale_price": "250",
+						"price_range": null,
+						"raw_prices": {
+							"precision": 6,
+							"price": "2500000",
+							"regular_price": "2500000",
+							"sale_price": ""
+						}
+					},
+					"totals": {
+						"currency_code": "USD",
+						"currency_symbol": "$",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "$",
+						"currency_suffix": "",
+						"line_subtotal": "250",
+						"line_subtotal_tax": "50",
+						"line_total": "200",
+						"line_total_tax": "40"
+					},
+					"extensions": {
+						"kizlo": {
+							"product_id": 42,
+							"variation_id": 0,
+							"slug": "base-product",
+							"url": "https://frontend.example/products/base-product",
+							"custom": {
+								"product_note": "Typed note"
+							}
+						},
+						"acme": {
+							"opaque": true
+						}
+					}
+				},
+				{
+					"key": "variation-key",
+					"id": 77,
+					"type": "simple",
+					"quantity": 1.5,
+					"quantity_limits": {
+						"minimum": 1,
+						"maximum": 10,
+						"multiple_of": 1,
+						"editable": true
+					},
+					"name": "Repeated name",
+					"description": "Description",
+					"short_description": "Short description",
+					"sku": "",
+					"low_stock_remaining": null,
+					"backorders_allowed": true,
+					"show_backorder_badge": false,
+					"sold_individually": false,
+					"permalink": "https://store.example/product/storefront-only",
+					"catalog_visibility": "visible",
+					"images": [
+						{
+							"id": 7,
+							"src": "https://store.example/product.jpg",
+							"thumbnail": "https://store.example/thumb.jpg",
+							"srcset": "product.jpg 1x",
+							"sizes": "100vw",
+							"name": "Product",
+							"alt": "Product",
+							"thumbnail_srcset": "thumb.jpg 1x",
+							"thumbnail_sizes": "300px"
+						}
+					],
+					"variation": [
+						{
+							"attribute": "Size",
+							"raw_attribute": "attribute_pa_size",
+							"value": "Large"
+						}
+					],
+					"item_data": [
+						{
+							"name": "Engraving",
+							"value": "A",
+							"display": null
+						}
+					],
+					"prices": {
+						"currency_code": "USD",
+						"currency_symbol": "$",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "$",
+						"currency_suffix": "",
+						"price": "125",
+						"regular_price": "250",
+						"sale_price": "125",
+						"price_range": null,
+						"raw_prices": {
+							"precision": 6,
+							"price": "2500000",
+							"regular_price": "2500000",
+							"sale_price": ""
+						}
+					},
+					"totals": {
+						"currency_code": "USD",
+						"currency_symbol": "$",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "$",
+						"currency_suffix": "",
+						"line_subtotal": "250",
+						"line_subtotal_tax": "50",
+						"line_total": "200",
+						"line_total_tax": "40"
+					},
+					"extensions": {
+						"kizlo": {
+							"product_id": 42,
+							"variation_id": 77,
+							"slug": "base-product",
+							"url": null,
+							"custom": {
+								"product_note": "Base product note"
+							}
+						}
+					}
+				}
+			],
+			"items_count": 2.5,
+			"items_weight": 375,
+			"coupons": [
+				{
+					"code": "SAVE10",
+					"discount_type": "percent",
+					"totals": {
+						"currency_code": "USD",
+						"currency_symbol": "$",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "$",
+						"currency_suffix": "",
+						"total_discount": "50",
+						"total_discount_tax": "10"
+					}
+				}
+			],
+			"fees": [
+				{
+					"key": "handling",
+					"name": "Handling",
+					"totals": {
+						"currency_code": "USD",
+						"currency_symbol": "$",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "$",
+						"currency_suffix": "",
+						"total": "25",
+						"total_tax": "5"
+					}
+				}
+			],
+			"cross_sells": [],
+			"needs_payment": true,
+			"needs_shipping": true,
+			"has_calculated_shipping": false,
+			"shipping_rates": [
+				{
+					"package_id": "vendor:alpha",
+					"name": "Shipment",
+					"destination": {
+						"address_1": "",
+						"address_2": "",
+						"city": "",
+						"state": "CA",
+						"postcode": "",
+						"country": "US"
+					},
+					"items": [
+						{
+							"key": "simple-key",
+							"name": "Repeated name",
+							"quantity": 1
+						}
+					],
+					"shipping_rates": [
+						{
+							"currency_code": "USD",
+							"currency_symbol": "$",
+							"currency_minor_unit": 2,
+							"currency_decimal_separator": ".",
+							"currency_thousand_separator": ",",
+							"currency_prefix": "$",
+							"currency_suffix": "",
+							"rate_id": "flat_rate:1",
+							"name": "Flat rate",
+							"description": "Standard delivery",
+							"delivery_time": "3 days",
+							"price": "500",
+							"taxes": "100",
+							"method_id": "flat_rate",
+							"instance_id": 1,
+							"meta_data": [
+								{
+									"key": "Items",
+									"value": "Repeated name"
+								}
+							],
+							"selected": true
+						}
+					]
+				}
+			],
+			"billing_address": {
+				"first_name": "",
+				"last_name": "",
+				"company": "",
+				"address_1": "",
+				"address_2": "",
+				"city": "",
+				"state": "CA",
+				"postcode": "",
+				"country": "US",
+				"phone": "",
+				"email": "",
+				"qa/reference": "VAT-42",
+				"kizlo/tax-id": "GB-42"
+			},
+			"shipping_address": {
+				"first_name": "",
+				"last_name": "",
+				"company": "",
+				"address_1": "",
+				"address_2": "",
+				"city": "",
+				"state": "CA",
+				"postcode": "",
+				"country": "US",
+				"phone": "",
+				"qa/address-flag": true,
+				"kizlo/tax-id": "must-not-leak"
+			},
+			"payment_methods": ["bacs", "cod"],
+			"payment_requirements": ["products"],
+			"errors": [
+				{
+					"code": "first",
+					"message": "Repeated name cannot be purchased"
+				},
+				{
+					"code": "second",
+					"message": "Repeated name has changed"
+				}
+			],
+			"totals": {
+				"currency_code": "USD",
+				"currency_symbol": "$",
+				"currency_minor_unit": 2,
+				"currency_decimal_separator": ".",
+				"currency_thousand_separator": ",",
+				"currency_prefix": "$",
+				"currency_suffix": "",
+				"total_items": "450",
+				"total_items_tax": "90",
+				"total_fees": "25",
+				"total_fees_tax": "5",
+				"total_discount": "50",
+				"total_discount_tax": "10",
+				"total_shipping": null,
+				"total_shipping_tax": null,
+				"total_price": "510",
+				"total_tax": "85",
+				"tax_lines": [
+					{
+						"name": "Sales tax",
+						"price": "85",
+						"rate": "20%"
+					}
+				]
+			},
+			"extensions": {
+				"qaCheckout": null,
+				"qaConditions": null,
+				"kizlo": {
+					"payment_methods": [
+						{
+							"id": "bacs",
+							"title": "Direct bank transfer",
+							"description": "Pay into our bank account.",
+							"order": 0,
+							"enabled": true
+						},
+						{
+							"id": "cod",
+							"title": "Cash on delivery",
+							"description": "Pay with cash upon delivery.",
+							"order": 1,
+							"enabled": true
+						}
+					]
+				},
+				"acme": {
+					"opaque": "cart"
+				}
+			}
+		},
+		"expected": {
+			"items": [
+				{
+					"key": "simple-key",
+					"product_id": 42,
+					"variation_id": null,
+					"type": "simple",
+					"name": "Repeated name",
+					"sku": null,
+					"slug": "base-product",
+					"url": "https://frontend.example/products/base-product",
+					"short_description": "Short description",
+					"description": "Description",
+					"quantity": 1,
+					"quantity_limits": {
+						"minimum": 1,
+						"maximum": 10,
+						"multiple_of": 1,
+						"editable": true
+					},
+					"low_stock_remaining": 0,
+					"allows_backorders": true,
+					"shows_backorder_badge": false,
+					"is_sold_individually": false,
+					"catalog_visibility": "visible",
+					"images": [
+						{
+							"type": "image",
+							"id": 7,
+							"name": "Product",
+							"alt": "Product",
+							"src": "https://store.example/product.jpg",
+							"srcset": "product.jpg 1x"
+						}
+					],
+					"selected_attributes": [],
+					"item_data": [
+						{
+							"name": "Gift",
+							"value": "yes",
+							"display": "Gift wrapped"
+						}
+					],
+					"prices": {
+						"price": 250,
+						"regular_price": 250,
+						"sale_price": null,
+						"price_range": null
+					},
+					"totals": {
+						"subtotal": 250,
+						"subtotal_tax": 50,
+						"total": 200,
+						"total_tax": 40
+					},
+					"custom": {
+						"product_note": "Typed note"
+					},
+					"extensions": {
+						"acme": {
+							"opaque": true
+						}
+					}
+				},
+				{
+					"key": "variation-key",
+					"product_id": 42,
+					"variation_id": 77,
+					"type": "simple",
+					"name": "Repeated name",
+					"sku": null,
+					"slug": "base-product",
+					"url": null,
+					"short_description": "Short description",
+					"description": "Description",
+					"quantity": 1.5,
+					"quantity_limits": {
+						"minimum": 1,
+						"maximum": 10,
+						"multiple_of": 1,
+						"editable": true
+					},
+					"low_stock_remaining": null,
+					"allows_backorders": true,
+					"shows_backorder_badge": false,
+					"is_sold_individually": false,
+					"catalog_visibility": "visible",
+					"images": [
+						{
+							"type": "image",
+							"id": 7,
+							"name": "Product",
+							"alt": "Product",
+							"src": "https://store.example/product.jpg",
+							"srcset": "product.jpg 1x"
+						}
+					],
+					"selected_attributes": [
+						{
+							"name": "Size",
+							"attribute": "attribute_pa_size",
+							"value": "Large"
+						}
+					],
+					"item_data": [
+						{
+							"name": "Engraving",
+							"value": "A",
+							"display": null
+						}
+					],
+					"prices": {
+						"price": 125,
+						"regular_price": 250,
+						"sale_price": 125,
+						"price_range": null
+					},
+					"totals": {
+						"subtotal": 250,
+						"subtotal_tax": 50,
+						"total": 200,
+						"total_tax": 40
+					},
+					"custom": {
+						"product_note": "Base product note"
+					},
+					"extensions": {}
+				}
+			],
+			"item_count": 2.5,
+			"items_weight": 375,
+			"billing_address": {
+				"first_name": "",
+				"last_name": "",
+				"company": "",
+				"address_1": "",
+				"address_2": "",
+				"city": "",
+				"state": "CA",
+				"postcode": "",
+				"country": "US",
+				"phone": "",
+				"additional_fields": {
+					"qa/reference": "VAT-42"
+				},
+				"email": "",
+				"tax_id": "GB-42"
+			},
+			"shipping_address": {
+				"first_name": "",
+				"last_name": "",
+				"company": "",
+				"address_1": "",
+				"address_2": "",
+				"city": "",
+				"state": "CA",
+				"postcode": "",
+				"country": "US",
+				"phone": "",
+				"additional_fields": {
+					"qa/address-flag": true
+				}
+			},
+			"shipping_packages": [
+				{
+					"id": "vendor:alpha",
+					"name": "Shipment",
+					"destination": {
+						"address_1": "",
+						"address_2": "",
+						"city": "",
+						"state": "CA",
+						"postcode": "",
+						"country": "US"
+					},
+					"items": [
+						{
+							"key": "simple-key",
+							"name": "Repeated name",
+							"quantity": 1
+						}
+					],
+					"rates": [
+						{
+							"id": "flat_rate:1",
+							"name": "Flat rate",
+							"description": "Standard delivery",
+							"delivery_time": "3 days",
+							"price": 500,
+							"taxes": 100,
+							"method_id": "flat_rate",
+							"instance_id": 1,
+							"metadata": [
+								{
+									"key": "Items",
+									"value": "Repeated name"
+								}
+							],
+							"selected": true
+						}
+					]
+				}
+			],
+			"coupons": [
+				{
+					"code": "SAVE10",
+					"discount_type": "percent",
+					"totals": {
+						"discount": 50,
+						"discount_tax": 10
+					}
+				}
+			],
+			"fees": [
+				{
+					"id": "handling",
+					"name": "Handling",
+					"totals": {
+						"total": 25,
+						"tax": 5
+					}
+				}
+			],
+			"cross_sells": [],
+			"needs_payment": true,
+			"needs_shipping": true,
+			"has_calculated_shipping": false,
+			"payment_methods": [
+				{
+					"id": "bacs",
+					"title": "Direct bank transfer",
+					"description": "Pay into our bank account.",
+					"order": 0,
+					"enabled": true
+				},
+				{
+					"id": "cod",
+					"title": "Cash on delivery",
+					"description": "Pay with cash upon delivery.",
+					"order": 1,
+					"enabled": true
+				}
+			],
+			"payment_requirements": ["products"],
+			"errors": [
+				{
+					"code": "first",
+					"message": "Repeated name cannot be purchased"
+				},
+				{
+					"code": "second",
+					"message": "Repeated name has changed"
+				}
+			],
+			"totals": {
+				"items_total": 450,
+				"items_tax_total": 90,
+				"fees_total": 25,
+				"fees_tax_total": 5,
+				"discount_total": 50,
+				"discount_tax_total": 10,
+				"shipping_total": null,
+				"shipping_tax_total": null,
+				"total": 510,
+				"tax_total": 85,
+				"tax_lines": [
+					{
+						"name": "Sales tax",
+						"price": 85,
+						"rate": "20%"
+					}
+				]
+			},
+			"currency_format": {
+				"currency_code": "USD",
+				"currency_symbol": "$",
+				"currency_prefix": "$",
+				"currency_suffix": "",
+				"currency_minor_unit": 2,
+				"currency_decimal_separator": ".",
+				"currency_thousand_separator": ","
+			},
+			"extensions": {
+				"qaCheckout": null,
+				"qaConditions": null,
+				"acme": {
+					"opaque": "cart"
+				}
+			}
+		}
+	},
+	{
+		"model": "product",
+		"input": {
+			"id": 42,
+			"name": "Custom product",
+			"slug": "custom-product",
+			"parent": 0,
+			"type": "subscription",
+			"variation": "Monthly plan",
+			"permalink": "https://store.example/products/custom-product",
+			"sku": "",
+			"short_description": "Short description",
+			"description": "Full description",
+			"on_sale": false,
+			"prices": {
+				"price": "100",
+				"regular_price": "200",
+				"sale_price": "125",
+				"price_range": {
+					"min_amount": "100",
+					"max_amount": "300"
+				},
+				"currency_code": "USD",
+				"currency_symbol": "$",
+				"currency_minor_unit": 2,
+				"currency_decimal_separator": ".",
+				"currency_thousand_separator": ",",
+				"currency_prefix": "$",
+				"currency_suffix": ""
+			},
+			"price_html": "$1.00",
+			"average_rating": "4.5",
+			"review_count": 3,
+			"images": [
+				{
+					"id": 7,
+					"src": "https://store.example/full.jpg",
+					"thumbnail": "https://store.example/thumb.jpg",
+					"srcset": "full-1x.jpg 1x, full-2x.jpg 2x",
+					"sizes": "100vw",
+					"name": "Product image",
+					"alt": "Custom product",
+					"thumbnail_srcset": "thumb-1x.jpg 1x, thumb-2x.jpg 2x",
+					"thumbnail_sizes": "300px"
+				}
+			],
+			"categories": [
+				{
+					"id": 2,
+					"name": "Plans",
+					"slug": "plans",
+					"link": "https://store.example/product-category/plans"
+				}
+			],
+			"tags": [
+				{
+					"id": 3,
+					"name": "Popular",
+					"slug": "popular",
+					"link": "https://store.example/product-tag/popular"
+				}
+			],
+			"brands": [
+				{
+					"id": 4,
+					"name": "Acme",
+					"slug": "acme",
+					"link": "https://store.example/brand/acme"
+				}
+			],
+			"attributes": [
+				{
+					"id": 0,
+					"name": "Term",
+					"taxonomy": null,
+					"has_variations": true,
+					"terms": [
+						{
+							"id": 0,
+							"name": "Monthly",
+							"slug": "monthly",
+							"default": true
+						}
+					]
+				}
+			],
+			"variations": [
+				{
+					"id": 43,
+					"attributes": [
+						{
+							"name": "Term",
+							"value": null
+						}
+					]
+				}
+			],
+			"grouped_products": [44],
+			"has_options": true,
+			"is_purchasable": true,
+			"is_in_stock": true,
+			"is_on_backorder": false,
+			"stock_availability": {
+				"text": "In stock",
+				"class": "in-stock"
+			},
+			"low_stock_remaining": 2,
+			"sold_individually": true,
+			"weight": "2.5",
+			"dimensions": {
+				"length": "10",
+				"width": "5",
+				"height": "3"
+			},
+			"formatted_weight": "2.5 kg",
+			"formatted_dimensions": "10 × 5 × 3 cm",
+			"add_to_cart": {
+				"text": "Add to cart",
+				"description": "Add Custom product to your cart",
+				"url": "?add-to-cart=42",
+				"single_text": "Buy now",
+				"minimum": 1,
+				"maximum": 5,
+				"multiple_of": 1
+			},
+			"is_password_protected": false,
+			"extensions": {
+				"kizlo": {
+					"url": "https://frontend.example/products/custom-product",
+					"term_urls": [
+						{
+							"id": 2,
+							"taxonomy": "product_cat",
+							"url": "https://frontend.example/plans"
+						},
+						{
+							"id": 3,
+							"taxonomy": "product_tag",
+							"url": "https://frontend.example/tags/popular"
+						},
+						{
+							"id": 4,
+							"taxonomy": "product_brand",
+							"url": "https://frontend.example/brands/acme"
+						}
+					],
+					"stock": 4,
+					"hs_code": "6109.10",
+					"on_sale_from": "2026-01-02T03:04:05Z",
+					"on_sale_to": "2026-02-03T04:05:06Z",
+					"seo": null,
+					"custom": {
+						"product_note": "Monthly plan"
+					}
+				},
+				"acme": {
+					"retained": true
+				}
+			}
+		},
+		"expected": {
+			"id": 42,
+			"name": "Custom product",
+			"slug": "custom-product",
+			"parent_id": null,
+			"type": "subscription",
+			"variation_description": "Monthly plan",
+			"url": "https://frontend.example/products/custom-product",
+			"sku": null,
+			"short_description": "Short description",
+			"description": "Full description",
+			"is_password_protected": false,
+			"is_on_sale": false,
+			"prices": {
+				"price": 100,
+				"regular_price": 200,
+				"sale_price": null,
+				"price_range": {
+					"min_amount": 100,
+					"max_amount": 300
+				}
+			},
+			"currency_format": {
+				"currency_code": "USD",
+				"currency_symbol": "$",
+				"currency_prefix": "$",
+				"currency_suffix": "",
+				"currency_minor_unit": 2,
+				"currency_decimal_separator": ".",
+				"currency_thousand_separator": ","
+			},
+			"price_html": "$1.00",
+			"average_rating": 4.5,
+			"review_count": 3,
+			"images": [
+				{
+					"type": "image",
+					"id": 7,
+					"src": "https://store.example/full.jpg",
+					"srcset": "full-1x.jpg 1x, full-2x.jpg 2x",
+					"name": "Product image",
+					"alt": "Custom product"
+				}
+			],
+			"categories": [
+				{
+					"id": 2,
+					"name": "Plans",
+					"slug": "plans",
+					"url": "https://frontend.example/plans"
+				}
+			],
+			"tags": [
+				{
+					"id": 3,
+					"name": "Popular",
+					"slug": "popular",
+					"url": "https://frontend.example/tags/popular"
+				}
+			],
+			"brands": [
+				{
+					"id": 4,
+					"name": "Acme",
+					"slug": "acme",
+					"url": "https://frontend.example/brands/acme"
+				}
+			],
+			"attributes": [
+				{
+					"id": 0,
+					"name": "Term",
+					"taxonomy": null,
+					"has_variations": true,
+					"terms": [
+						{
+							"id": 0,
+							"name": "Monthly",
+							"slug": "monthly",
+							"is_default": true
+						}
+					]
+				}
+			],
+			"variations": [
+				{
+					"id": 43,
+					"attributes": [
+						{
+							"name": "Term",
+							"value": null
+						}
+					]
+				}
+			],
+			"grouped_product_ids": [44],
+			"has_options": true,
+			"is_purchasable": true,
+			"is_in_stock": true,
+			"is_on_backorder": false,
+			"stock_availability": {
+				"text": "In stock",
+				"class": "in-stock"
+			},
+			"low_stock_remaining": 2,
+			"is_sold_individually": true,
+			"add_to_cart": {
+				"text": "Add to cart",
+				"description": "Add Custom product to your cart",
+				"single_text": "Buy now",
+				"minimum": 1,
+				"maximum": 5,
+				"multiple_of": 1
+			},
+			"extensions": {
+				"acme": {
+					"retained": true
+				}
+			},
+			"weight": "2.5",
+			"dimensions": {
+				"length": "10",
+				"width": "5",
+				"height": "3"
+			},
+			"formatted_weight": "2.5 kg",
+			"formatted_dimensions": "10 × 5 × 3 cm",
+			"stock_quantity": 4,
+			"hs_code": "6109.10",
+			"sale_starts_at": 1767323045000,
+			"sale_ends_at": 1770091506000,
+			"seo": null,
+			"custom": {
+				"product_note": "Monthly plan"
+			},
+			"recommendations": null
+		}
+	},
+	{
+		"model": "order",
+		"input": {
+			"additional_fields": {},
+			"id": 42,
+			"status": "wc-awaiting-pickup",
+			"items": [
+				{
+					"id": 101,
+					"key": "wc_order_access_key_repeated_across_items",
+					"quantity": 1.5,
+					"quantity_limits": {
+						"minimum": 1,
+						"maximum": 1,
+						"multiple_of": 1,
+						"editable": false
+					},
+					"name": "Snapshot simple product",
+					"short_description": "<p>Current short description</p>",
+					"description": "<p>Current description</p>",
+					"sku": "SIMPLE-SKU",
+					"low_stock_remaining": null,
+					"backorders_allowed": false,
+					"show_backorder_badge": false,
+					"sold_individually": false,
+					"permalink": "https://wordpress.test/product/transport-only",
+					"images": [
+						{
+							"id": 9,
+							"src": "https://wordpress.test/image.jpg",
+							"thumbnail": "https://wordpress.test/image-300.jpg",
+							"srcset": "https://wordpress.test/image.jpg 1000w",
+							"thumbnail_srcset": "https://wordpress.test/image-300.jpg 300w",
+							"sizes": "100vw",
+							"thumbnail_sizes": "300px",
+							"name": "Product image",
+							"alt": "Product alt"
+						}
+					],
+					"variation": [],
+					"item_data": [
+						{
+							"name": "Gift message",
+							"value": "Happy birthday",
+							"display": null
+						}
+					],
+					"prices": {
+						"currency_code": "GBP",
+						"currency_symbol": "£",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "£",
+						"currency_suffix": "",
+						"price": "1200",
+						"regular_price": "1200",
+						"sale_price": "1200",
+						"price_range": null,
+						"raw_prices": {
+							"precision": 6,
+							"price": "900000",
+							"regular_price": "1200000",
+							"sale_price": "900000"
+						}
+					},
+					"totals": {
+						"currency_code": "GBP",
+						"currency_symbol": "£",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "£",
+						"currency_suffix": "",
+						"line_subtotal": "1800",
+						"line_subtotal_tax": "360",
+						"line_total": "1500",
+						"line_total_tax": "300"
+					},
+					"catalog_visibility": "visible",
+					"extensions": {
+						"third-party": {
+							"opaque": true,
+							"zero": 0
+						},
+						"kizlo": {
+							"product_id": 7,
+							"variation_id": 0,
+							"hs_code": "6109.10",
+							"product_exists": true,
+							"slug": "current-product",
+							"url": "https://shop.test/products/current-product",
+							"custom": {
+								"product_note": "Current note"
+							}
+						}
+					}
+				},
+				{
+					"id": 102,
+					"key": "wc_order_access_key_repeated_across_items",
+					"quantity": 2,
+					"quantity_limits": {
+						"minimum": 1,
+						"maximum": 1,
+						"multiple_of": 1,
+						"editable": false
+					},
+					"name": "Snapshot variation",
+					"short_description": "<p>Current short description</p>",
+					"description": "<p>Current description</p>",
+					"sku": "VAR-SKU",
+					"low_stock_remaining": null,
+					"backorders_allowed": false,
+					"show_backorder_badge": false,
+					"sold_individually": false,
+					"permalink": "https://wordpress.test/product/transport-only",
+					"images": [
+						{
+							"id": 9,
+							"src": "https://wordpress.test/image.jpg",
+							"thumbnail": "https://wordpress.test/image-300.jpg",
+							"srcset": "https://wordpress.test/image.jpg 1000w",
+							"thumbnail_srcset": "https://wordpress.test/image-300.jpg 300w",
+							"sizes": "100vw",
+							"thumbnail_sizes": "300px",
+							"name": "Product image",
+							"alt": "Product alt"
+						}
+					],
+					"variation": [
+						{
+							"attribute": "Size",
+							"raw_attribute": "pa_size",
+							"value": "Large"
+						}
+					],
+					"item_data": [
+						{
+							"name": "Gift message",
+							"value": "Happy birthday",
+							"display": null
+						}
+					],
+					"prices": {
+						"currency_code": "GBP",
+						"currency_symbol": "£",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "£",
+						"currency_suffix": "",
+						"price": "900",
+						"regular_price": "1200",
+						"sale_price": "900",
+						"price_range": {
+							"min_amount": "800",
+							"max_amount": "900"
+						},
+						"raw_prices": {
+							"precision": 6,
+							"price": "900000",
+							"regular_price": "1200000",
+							"sale_price": "900000"
+						}
+					},
+					"totals": {
+						"currency_code": "GBP",
+						"currency_symbol": "£",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "£",
+						"currency_suffix": "",
+						"line_subtotal": "1800",
+						"line_subtotal_tax": "360",
+						"line_total": "1500",
+						"line_total_tax": "300"
+					},
+					"catalog_visibility": "visible",
+					"extensions": {
+						"third-party": {
+							"opaque": true,
+							"zero": 0
+						},
+						"kizlo": {
+							"product_id": 7,
+							"variation_id": 8,
+							"hs_code": "6109.10",
+							"product_exists": true,
+							"slug": "current-product",
+							"url": "https://shop.test/products/current-product",
+							"custom": {
+								"product_note": "Current note"
+							}
+						}
+					}
+				}
+			],
+			"coupons": [
+				{
+					"code": "SAVE",
+					"discount_type": "percent",
+					"totals": {
+						"currency_code": "GBP",
+						"currency_symbol": "£",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "£",
+						"currency_suffix": "",
+						"total_discount": "300",
+						"total_discount_tax": "60"
+					}
+				}
+			],
+			"fees": [
+				{
+					"key": 501,
+					"name": "Handling",
+					"totals": {
+						"currency_code": "GBP",
+						"currency_symbol": "£",
+						"currency_minor_unit": 2,
+						"currency_decimal_separator": ".",
+						"currency_thousand_separator": ",",
+						"currency_prefix": "£",
+						"currency_suffix": "",
+						"total": "0",
+						"total_tax": "0"
+					}
+				}
+			],
+			"billing_address": {
+				"first_name": "Ada",
+				"last_name": "Lovelace",
+				"company": "",
+				"address_1": "1 Example Road",
+				"address_2": "",
+				"city": "London",
+				"state": "",
+				"postcode": "SW1A 1AA",
+				"country": "GB",
+				"email": "ada@example.com",
+				"phone": "",
+				"vat_number": "GB123",
+				"leave_at_door": false,
+				"kizlo/tax-id": "GB-42"
+			},
+			"shipping_address": {
+				"first_name": "Ada",
+				"last_name": "Lovelace",
+				"company": "",
+				"address_1": "1 Example Road",
+				"address_2": "",
+				"city": "London",
+				"state": "",
+				"postcode": "SW1A 1AA",
+				"country": "GB",
+				"phone": "",
+				"delivery_note": "",
+				"kizlo/tax-id": "must-not-leak"
+			},
+			"extensions": {
+				"kizlo": {
+					"is_paid": false,
+					"number": "STORE-0042",
+					"date_created_gmt": "2026-01-02T03:04:05"
+				}
+			},
+			"needs_payment": false,
+			"needs_shipping": true,
+			"payment_requirements": ["products", "future-requirement"],
+			"errors": [
+				{
+					"code": "woocommerce_rest_product_out_of_stock",
+					"message": "An ordered item is unavailable."
+				}
+			],
+			"totals": {
+				"currency_code": "GBP",
+				"currency_symbol": "£",
+				"currency_minor_unit": 2,
+				"currency_decimal_separator": ".",
+				"currency_thousand_separator": ",",
+				"currency_prefix": "£",
+				"currency_suffix": "",
+				"subtotal": "3600",
+				"total_items": "3000",
+				"total_items_tax": "600",
+				"total_fees": "0",
+				"total_fees_tax": "0",
+				"total_discount": "300",
+				"total_discount_tax": "60",
+				"total_shipping": null,
+				"total_shipping_tax": null,
+				"total_tax": "540",
+				"total_refund": "100",
+				"total_price": "3240",
+				"tax_lines": [
+					{
+						"name": "VAT",
+						"price": "540",
+						"rate": "20%"
+					}
+				]
+			}
+		},
+		"expected": {
+			"additional_fields": {},
+			"id": 42,
+			"status": "wc-awaiting-pickup",
+			"number": "STORE-0042",
+			"created_at": 1767323045000,
+			"is_paid": false,
+			"items": [
+				{
+					"id": 101,
+					"product_id": 7,
+					"variation_id": null,
+					"hs_code": "6109.10",
+					"name": "Snapshot simple product",
+					"quantity": 1.5,
+					"selected_attributes": [],
+					"item_data": [
+						{
+							"name": "Gift message",
+							"value": "Happy birthday",
+							"display": null
+						}
+					],
+					"totals": {
+						"subtotal": 1800,
+						"subtotal_tax": 360,
+						"total": 1500,
+						"total_tax": 300
+					},
+					"product": {
+						"sku": "SIMPLE-SKU",
+						"slug": "current-product",
+						"url": "https://shop.test/products/current-product",
+						"short_description": "<p>Current short description</p>",
+						"description": "<p>Current description</p>",
+						"images": [
+							{
+								"type": "image",
+								"id": 9,
+								"name": "Product image",
+								"alt": "Product alt",
+								"src": "https://wordpress.test/image.jpg",
+								"srcset": "https://wordpress.test/image.jpg 1000w"
+							}
+						],
+						"prices": {
+							"price": 1200,
+							"regular_price": 1200,
+							"sale_price": null,
+							"price_range": null
+						},
+						"custom": {
+							"product_note": "Current note"
+						}
+					},
+					"extensions": {
+						"third-party": {
+							"opaque": true,
+							"zero": 0
+						}
+					}
+				},
+				{
+					"id": 102,
+					"product_id": 7,
+					"variation_id": 8,
+					"hs_code": "6109.10",
+					"name": "Snapshot variation",
+					"quantity": 2,
+					"selected_attributes": [
+						{
+							"name": "Size",
+							"attribute": "pa_size",
+							"value": "Large"
+						}
+					],
+					"item_data": [
+						{
+							"name": "Gift message",
+							"value": "Happy birthday",
+							"display": null
+						}
+					],
+					"totals": {
+						"subtotal": 1800,
+						"subtotal_tax": 360,
+						"total": 1500,
+						"total_tax": 300
+					},
+					"product": {
+						"sku": "VAR-SKU",
+						"slug": "current-product",
+						"url": "https://shop.test/products/current-product",
+						"short_description": "<p>Current short description</p>",
+						"description": "<p>Current description</p>",
+						"images": [
+							{
+								"type": "image",
+								"id": 9,
+								"name": "Product image",
+								"alt": "Product alt",
+								"src": "https://wordpress.test/image.jpg",
+								"srcset": "https://wordpress.test/image.jpg 1000w"
+							}
+						],
+						"prices": {
+							"price": 900,
+							"regular_price": 1200,
+							"sale_price": 900,
+							"price_range": {
+								"min_amount": 800,
+								"max_amount": 900
+							}
+						},
+						"custom": {
+							"product_note": "Current note"
+						}
+					},
+					"extensions": {
+						"third-party": {
+							"opaque": true,
+							"zero": 0
+						}
+					}
+				}
+			],
+			"coupons": [
+				{
+					"code": "SAVE",
+					"discount_type": "percent",
+					"totals": {
+						"discount": 300,
+						"discount_tax": 60
+					}
+				}
+			],
+			"fees": [
+				{
+					"id": 501,
+					"name": "Handling",
+					"totals": {
+						"total": 0,
+						"tax": 0
+					}
+				}
+			],
+			"billing_address": {
+				"first_name": "Ada",
+				"last_name": "Lovelace",
+				"company": "",
+				"address_1": "1 Example Road",
+				"address_2": "",
+				"city": "London",
+				"state": "",
+				"postcode": "SW1A 1AA",
+				"country": "GB",
+				"phone": "",
+				"additional_fields": {
+					"vat_number": "GB123",
+					"leave_at_door": false
+				},
+				"email": "ada@example.com",
+				"tax_id": "GB-42"
+			},
+			"shipping_address": {
+				"first_name": "Ada",
+				"last_name": "Lovelace",
+				"company": "",
+				"address_1": "1 Example Road",
+				"address_2": "",
+				"city": "London",
+				"state": "",
+				"postcode": "SW1A 1AA",
+				"country": "GB",
+				"phone": "",
+				"additional_fields": {
+					"delivery_note": ""
+				}
+			},
+			"needs_payment": false,
+			"needs_shipping": true,
+			"payment_requirements": ["products", "future-requirement"],
+			"errors": [
+				{
+					"code": "woocommerce_rest_product_out_of_stock",
+					"message": "An ordered item is unavailable."
+				}
+			],
+			"totals": {
+				"subtotal": 3600,
+				"items_total": 3000,
+				"items_tax_total": 600,
+				"fees_total": 0,
+				"fees_tax_total": 0,
+				"discount_total": 300,
+				"discount_tax_total": 60,
+				"shipping_total": null,
+				"shipping_tax_total": null,
+				"tax_total": 540,
+				"refund_total": 100,
+				"total": 3240,
+				"tax_lines": [
+					{
+						"name": "VAT",
+						"price": 540,
+						"rate": "20%"
+					}
+				]
+			},
+			"currency_format": {
+				"currency_code": "GBP",
+				"currency_symbol": "£",
+				"currency_prefix": "£",
+				"currency_suffix": "",
+				"currency_minor_unit": 2,
+				"currency_decimal_separator": ".",
+				"currency_thousand_separator": ","
+			}
+		}
+	},
+	{
+		"model": "customer",
+		"input": {
+			"id": 1,
+			"avatar_url": "",
+			"additional_fields": {},
+			"billing": {
+				"first_name": "Ada",
+				"last_name": "Lovelace",
+				"company": "",
+				"address_1": "1 Computing Lane",
+				"address_2": "",
+				"city": "London",
+				"state": "",
+				"postcode": "SW1A 1AA",
+				"country": "GB",
+				"phone": "",
+				"additional_fields": {
+					"kizlo/tax-id": "GB-42"
+				},
+				"email": "ada@example.com"
+			},
+			"shipping": {
+				"first_name": "Ada",
+				"last_name": "Lovelace",
+				"company": "",
+				"address_1": "1 Computing Lane",
+				"address_2": "",
+				"city": "London",
+				"state": "",
+				"postcode": "SW1A 1AA",
+				"country": "GB",
+				"phone": "",
+				"additional_fields": {}
+			},
+			"email": "ada@example.com",
+			"first_name": "Ada",
+			"last_name": "Lovelace",
+			"is_paying_customer": true,
+			"meta_data": [],
+			"date_created": "2026-01-02T08:34:05",
+			"date_created_gmt": "2026-01-02T03:04:05",
+			"date_modified": "2026-01-02T08:34:05",
+			"date_modified_gmt": "2026-01-02T03:04:05",
+			"role": "customer",
+			"username": "ada"
+		},
+		"expected": {
+			"id": 1,
+			"avatar_url": null,
+			"billing": {
+				"first_name": "Ada",
+				"last_name": "Lovelace",
+				"address_1": "1 Computing Lane",
+				"city": "London",
+				"country": "GB",
+				"email": "ada@example.com",
+				"phone": "",
+				"postcode": "SW1A 1AA",
+				"state": "",
+				"address_2": "",
+				"company": "",
+				"tax_id": "GB-42",
+				"additional_fields": {}
+			},
+			"shipping": {
+				"additional_fields": {},
+				"first_name": "Ada",
+				"last_name": "Lovelace",
+				"address_1": "1 Computing Lane",
+				"city": "London",
+				"country": "GB",
+				"phone": "",
+				"postcode": "SW1A 1AA",
+				"state": "",
+				"address_2": "",
+				"company": ""
+			},
+			"additional_fields": {},
+			"email": "ada@example.com",
+			"first_name": "Ada",
+			"last_name": "Lovelace",
+			"is_paying_customer": true,
+			"meta": {},
+			"registered_at": 1767323045000,
+			"role": "customer",
+			"username": "ada"
+		}
+	},
+	{
+		"model": "storefront",
+		"input": {
+			"address": {
+				"countries": [
+					{
+						"code": "IN",
+						"name": "India",
+						"allowBilling": true,
+						"allowShipping": true,
+						"states": [
+							{
+								"code": "MH",
+								"name": "Maharashtra"
+							},
+							{
+								"code": "DL",
+								"name": "Delhi"
+							}
+						],
+						"locale": {
+							"postcode": {
+								"label": "PIN Code"
+							},
+							"state": {
+								"label": "State"
+							}
+						},
+						"format": "{name}\n{address_1}\n{city} {postcode}\n{state}\n{country}"
+					},
+					{
+						"code": "AE",
+						"name": "United Arab Emirates",
+						"allowBilling": true,
+						"allowShipping": false,
+						"states": [],
+						"locale": {
+							"postcode": {
+								"required": false,
+								"hidden": true
+							},
+							"state": {
+								"required": false
+							}
+						},
+						"format": "{name}\n{address_1}\n{city}\n{country}"
+					},
+					{
+						"code": "JP",
+						"name": "Japan",
+						"allowBilling": true,
+						"allowShipping": true,
+						"states": [
+							{
+								"code": "01",
+								"name": "Hokkaido"
+							},
+							{
+								"code": "02",
+								"name": "Aomori"
+							},
+							{
+								"code": "13",
+								"name": "Tokyo"
+							}
+						],
+						"locale": {
+							"postcode": {
+								"index": 65,
+								"class": ["form-row-first"]
+							}
+						},
+						"format": "{postcode}\n{state} {city}\n{country}"
+					}
+				],
+				"default_address_format": "{name}\n{address_1}\n{city}\n{country}",
+				"fields": [
+					{
+						"label": "Postal code",
+						"optionalLabel": "Postal code (optional)",
+						"required": true,
+						"hidden": false,
+						"autocomplete": "postal-code",
+						"index": 90,
+						"id": "postcode",
+						"location": "address",
+						"attributes": {},
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"label": "Tax ID",
+						"optionalLabel": "Tax ID (optional)",
+						"required": false,
+						"hidden": {
+							"customer": {
+								"properties": {
+									"address": {
+										"not": {
+											"required": ["email"]
+										}
+									}
+								}
+							}
+						},
+						"type": "text",
+						"location": "address",
+						"id": "kizlo/tax-id",
+						"attributes": {},
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"base_country": "IN",
+				"default_country": null
+			},
+			"checkout": {
+				"allows_guest": true,
+				"coupons_enabled": true,
+				"forced_billing_address": false,
+				"taxes_enabled": true,
+				"display_cart_prices_including_tax": true,
+				"display_itemized_taxes": false,
+				"shipping_enabled": true,
+				"local_pickup": {
+					"enabled": false,
+					"title": "Pickup",
+					"cost": "",
+					"method_ids": ["local_pickup", "pickup_location"]
+				}
+			},
+			"pricing": {
+				"currency": {
+					"currency_code": "INR",
+					"currency_symbol": "₹",
+					"currency_minor_unit": 2,
+					"currency_decimal_separator": ".",
+					"currency_thousand_separator": ",",
+					"currency_prefix": "₹",
+					"currency_suffix": ""
+				},
+				"prices_include_tax": true,
+				"display_shop_prices_including_tax": true,
+				"price_suffix": "incl. GST"
+			},
+			"catalog": {
+				"weight_unit": "kg",
+				"dimension_unit": "cm",
+				"reviews_enabled": true,
+				"review_ratings_enabled": true,
+				"review_rating_required": true,
+				"reviews_verified_owners_only": false,
+				"stock_format": "",
+				"hide_out_of_stock": false,
+				"placeholder_image": "https://store.example/placeholder.png",
+				"cart_redirect_after_add": false
+			}
+		},
+		"expected": {
+			"address": {
+				"countries": [
+					{
+						"code": "IN",
+						"name": "India",
+						"allow_billing": true,
+						"allow_shipping": true,
+						"states": [
+							{
+								"code": "MH",
+								"name": "Maharashtra"
+							},
+							{
+								"code": "DL",
+								"name": "Delhi"
+							}
+						],
+						"locale": {
+							"postcode": {
+								"label": "PIN Code"
+							},
+							"state": {
+								"label": "State"
+							}
+						},
+						"format": "{name}\n{address_1}\n{city} {postcode}\n{state}\n{country}"
+					},
+					{
+						"code": "AE",
+						"name": "United Arab Emirates",
+						"allow_billing": true,
+						"allow_shipping": false,
+						"states": [],
+						"locale": {
+							"postcode": {
+								"required": false,
+								"hidden": true
+							},
+							"state": {
+								"required": false
+							}
+						},
+						"format": "{name}\n{address_1}\n{city}\n{country}"
+					},
+					{
+						"code": "JP",
+						"name": "Japan",
+						"allow_billing": true,
+						"allow_shipping": true,
+						"states": [
+							{
+								"code": "01",
+								"name": "Hokkaido"
+							},
+							{
+								"code": "02",
+								"name": "Aomori"
+							},
+							{
+								"code": "13",
+								"name": "Tokyo"
+							}
+						],
+						"locale": {
+							"postcode": {
+								"index": 65
+							}
+						},
+						"format": "{postcode}\n{state} {city}\n{country}"
+					}
+				],
+				"default_address_format": "{name}\n{address_1}\n{city}\n{country}",
+				"fields": [
+					{
+						"id": "postcode",
+						"location": "address",
+						"attributes": {},
+						"schema": {
+							"type": "string"
+						},
+						"bindings": {
+							"billing": ["postcode"],
+							"shipping": ["postcode"]
+						},
+						"label": "Postal code",
+						"optional_label": "Postal code (optional)",
+						"required": true,
+						"hidden": false,
+						"type": null,
+						"autocomplete": "postal-code",
+						"index": 90,
+						"placeholder": null,
+						"options": []
+					},
+					{
+						"id": "kizlo/tax-id",
+						"location": "address",
+						"attributes": {},
+						"schema": {
+							"type": "string"
+						},
+						"bindings": {
+							"billing": ["tax_id"]
+						},
+						"label": "Tax ID",
+						"optional_label": "Tax ID (optional)",
+						"required": false,
+						"hidden": {
+							"customer": {
+								"properties": {
+									"address": {
+										"not": {
+											"required": ["email"]
+										}
+									}
+								}
+							}
+						},
+						"type": "text",
+						"autocomplete": null,
+						"index": null,
+						"placeholder": null,
+						"options": []
+					}
+				],
+				"base_country": "IN",
+				"default_country": null
+			},
+			"checkout": {
+				"allows_guest": true,
+				"coupons_enabled": true,
+				"forced_billing_address": false,
+				"taxes_enabled": true,
+				"display_cart_prices_including_tax": true,
+				"display_itemized_taxes": false,
+				"shipping_enabled": true,
+				"local_pickup": {
+					"enabled": false,
+					"title": "Pickup",
+					"cost": "",
+					"method_ids": ["local_pickup", "pickup_location"]
+				}
+			},
+			"pricing": {
+				"currency": {
+					"currency_code": "INR",
+					"currency_symbol": "₹",
+					"currency_prefix": "₹",
+					"currency_suffix": "",
+					"currency_minor_unit": 2,
+					"currency_decimal_separator": ".",
+					"currency_thousand_separator": ","
+				},
+				"prices_include_tax": true,
+				"display_shop_prices_including_tax": true,
+				"price_suffix": "incl. GST"
+			},
+			"catalog": {
+				"weight_unit": "kg",
+				"dimension_unit": "cm",
+				"reviews_enabled": true,
+				"review_ratings_enabled": true,
+				"review_rating_required": true,
+				"reviews_verified_owners_only": false,
+				"stock_format": "",
+				"hide_out_of_stock": false,
+				"placeholder_image": "https://store.example/placeholder.png",
+				"cart_redirect_after_add": false
+			}
+		}
+	}
+]

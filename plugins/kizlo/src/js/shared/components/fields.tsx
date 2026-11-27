@@ -202,6 +202,7 @@ interface SelectFieldProps<TFieldValues extends FieldValues = FieldValues, TCont
 	options: SelectOption[]
 	placeholder?: string
 	allowEmpty?: boolean
+	onValueChange?: (value: string) => void
 }
 
 export function SelectField<TFieldValues extends FieldValues = FieldValues, TContext = any, TTransformedValues = TFieldValues>({
@@ -213,6 +214,7 @@ export function SelectField<TFieldValues extends FieldValues = FieldValues, TCon
 	descMode,
 	placeholder,
 	allowEmpty,
+	onValueChange,
 }: SelectFieldProps<TFieldValues, TContext, TTransformedValues>) {
 	return (
 		<Controller
@@ -229,7 +231,10 @@ export function SelectField<TFieldValues extends FieldValues = FieldValues, TCon
 						placeholder={placeholder}
 						allowEmpty={allowEmpty}
 						value={field.value ?? ""}
-						onChange={field.onChange}
+						onChange={(value) => {
+							field.onChange(value)
+							onValueChange?.(value)
+						}}
 					/>
 					<FieldError message={fieldState.error?.message} />
 				</div>

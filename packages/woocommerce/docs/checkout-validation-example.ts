@@ -9,9 +9,9 @@ export function matchCheckoutRegisteredFields(
 	const candidates = issue.registeredFields.flatMap(({ id, bucket }) =>
 		definitions.flatMap((field) => {
 			if (field.id !== id) return []
-			if (bucket === "billingAddress" || bucket === "shippingAddress") {
+			if (bucket === "billing_address" || bucket === "shipping_address") {
 				if (field.location !== "address") return []
-				const binding = field.bindings[bucket === "billingAddress" ? "billing" : "shipping"]
+				const binding = field.bindings[bucket === "billing_address" ? "billing" : "shipping"]
 				return binding ? [[bucket, ...binding]] : []
 			}
 			// Unspecified identities never choose between billing and shipping copies.

@@ -1,21 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/solid-router"
-import { createServerFn } from "@tanstack/solid-start"
 import { renderJsonLd, resolvePageHead } from "kizlo/tanstack-start"
 import { For, Show } from "solid-js"
-import { client } from "@/lib/kizlo/server"
+import { getClient } from "@/lib/kizlo/client"
 
-// The server-to-server client runs only on the server, so the data fetch lives in a server function; the
-// loader calls it on the server during SSR and over RPC on client navigation. Return only what the page
-// needs — a lean, serializable payload (the SEO head plus a pre-rendered JSON-LD string), not the whole
-// WordPress post.
-const getHome = createServerFn({ method: "GET" }).handler(async () => {
-	const [{ items }, seo] = await Promise.all([client.posts.list.call({ query: { perPage: 10 } }), client.seo.homepage.call()])
+async function getHome() {
+	const client = await getClient()
+	const [posts, seoData] = await Promise.all([
+		client.kizlo.content.post.list.call({ query: { per_page: 10 } }),
+		client.kizlo.seo.homepage.retrieve.call(),
+	])
+	const seo = seoData
 	return {
-		posts: items.map((post) => ({ id: post.id, slug: post.slug, title: post.title })),
+		posts: posts.items.map((post) => ({ id: post.id, slug: post.slug, title: post.title })),
 		head: seo.head,
 		jsonLd: renderJsonLd(seo.schema),
 	}
-})
+}
 
 export const Route = createFileRoute("/")({
 	loader: () => getHome(),

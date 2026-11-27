@@ -89,7 +89,7 @@ function compilerOptions(ts: TypeScript, kizloTypes: string): import("typescript
 		module: ts.ModuleKind.ESNext,
 		moduleResolution: ts.ModuleResolutionKind.Bundler,
 		noEmit: true,
-		paths: { kizlo: [kizloTypes] },
+		paths: { kizlo: [kizloTypes], "kizlo/browser": [path.join(path.dirname(kizloTypes), "browser.d.ts")] },
 		skipLibCheck: true,
 		strict: true,
 		target: ts.ScriptTarget.ES2022,
@@ -104,7 +104,7 @@ function declarationAt(declarations: GeneratedDeclaration[], start: number | und
 /**
  * `Cannot find module "kizlo"`, and the failed registry augmentation that follows it.
  *
- * The generated module imports from `kizlo` and nowhere else, so neither can describe a fault in
+ * The generated module imports its types from `kizlo` and its endpoint helper from `kizlo/browser`, so neither can describe a fault in
  * the document. Both mean this check could not be set up, which is a reason to stop checking
  * rather than to refuse a client that may well be sound.
  */

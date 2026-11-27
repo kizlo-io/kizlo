@@ -50,7 +50,7 @@ class CheckoutRedirectModule
     {
         add_action('woocommerce_blocks_loaded', [$this, 'extendCheckoutSchema'], PHP_INT_MAX);
         add_action('woocommerce_store_api_checkout_update_order_from_request', [$this, 'captureRedirectPaths'], 10, 2);
-        add_filter('rest_post_dispatch', [$this, 'addCheckoutPaidState'], 10, 3);
+        add_filter('rest_request_after_callbacks', [$this, 'addCheckoutPaidState'], 10, 3);
         add_filter('woocommerce_get_checkout_order_received_url', [$this, 'redirectOrderReceivedUrl'], 10, 2);
         add_filter('woocommerce_get_cancel_order_url_raw', [$this, 'redirectCancelOrderUrl'], 10, 3);
         add_filter('woocommerce_get_cancel_order_url', [$this, 'redirectCancelOrderUrl'], 10, 3);
@@ -135,7 +135,7 @@ class CheckoutRedirectModule
      */
     private static function isCheckoutRoute(string $route): bool
     {
-        return $route === '/wc/store/v1/checkout' || preg_match('#^/wc/store/v1/checkout/\d+$#', $route) === 1;
+        return preg_match('#^/(?:wc/store/v1|kizlo/v1/woocommerce)/checkout(?:/\d+)?$#', $route) === 1;
     }
 
     /**

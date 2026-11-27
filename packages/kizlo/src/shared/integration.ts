@@ -1,181 +1,146 @@
-import type { IntegrationPluginRequirement, UnionToIntersection } from "@kizlo/shared"
-import type { ServiceAdapters } from "../adapters/types"
+import {
+	INTEGRATION_VERSIONS_HEADER,
+	type IntegrationPluginRequirement,
+	integrationUpdateMessage,
+	type Promisify,
+	parseIntegrationVersions,
+	satisfiesVersion,
+	type UnionToIntersection,
+} from "@kizlo/shared"
 import type { EventHandler } from "../webhook"
-import { KizloError } from "./error"
-import type { AnyProcedureTree } from "./procedure"
+import type { WP_RouteAccess } from "../wordpress/types"
 
-/**
- * What an integration needs to work at all.
- *
- * An integration can ship in two halves that update separately: this package, and the WordPress plugin
- * that serves the endpoints it calls. Environment values and endpoints are checked when the server starts.
- * Plugin versions are checked from the headers WordPress returns.
- */
-export interface IntegrationRequirements {
-	/** WordPress plugins serving this integration's endpoints, checked against what the site reports. */
-	plugins?: IntegrationPluginRequirement[]
-	/** Resolved environment values this integration needs, checked after every integration's `env` contribution is composed. */
-	env?: readonly string[]
-	/**
-	 * Endpoint subtrees this integration calls, dotted from the root of the generated tree, e.g.
-	 * `"woocommerce.store.cart"`. Naming the subtree rather than every leaf keeps this a statement about
-	 * which contract has to be present, not a second copy of the call sites.
-	 */
-	endpoints?: string[]
+export type { BrowserContext, IntegrationContext, ServerContext, SharedContext } from "./context"
+
+import type { IntegrationAdapters, IntegrationContext } from "./context"
+
+export type IntegrationRequestContext<TTarget extends "browser" | "server" = "browser" | "server"> = IntegrationContext<TTarget> & {
+	readonly access: WP_RouteAccess
 }
 
-/** Reads a scalar environment value by name. */
-export type EnvReader = (name: string) => string | undefined
-
-/** A nested environment record. Leaf values are strings supplied by the owning runtime. */
-export interface EnvRecord {
-	readonly [name: string]: string | EnvRecord | undefined
+/** Return a replacement to transform the fetch value, or nothing to observe it. Context identifies one HTTP request across both hooks. */
+export interface IntegrationHooks<TTarget extends "browser" | "server" = "browser" | "server"> {
+	// biome-ignore lint/suspicious/noConfusingVoidType: Explicitly typed void observers must remain assignable.
+	onRequest?(request: Request, context: IntegrationRequestContext<TTarget>): Promisify<Request | void>
+	// biome-ignore lint/suspicious/noConfusingVoidType: Explicitly typed void observers must remain assignable.
+	onResponse?(response: Response, request: Request, context: IntegrationRequestContext<TTarget>): Promisify<Response | void>
 }
 
-/** One WordPress connection profile contributed by a runtime integration. */
-export interface WordPressEnv extends EnvRecord {
-	readonly siteSecret?: string
-	readonly wordpressUrl?: string
-	readonly wordpressUsername?: string
-	readonly wordpressPassword?: string
-}
-
-/**
- * Runtime-neutral values Kizlo consumes. Runtime integrations map their environment system onto
- * these camel-case keys. The open string index also lets integrations contribute provider values.
- */
-export interface KizloEnv extends EnvRecord {
-	/** Public URL of the mounted Kizlo handler. */
-	readonly baseUrl?: string
-	/** WordPress profile to use. Defaults to `remote`. */
-	readonly mode?: string
-	/** Values used when `mode` is absent or `remote`. */
-	readonly remote?: WordPressEnv
-	/** Values used when `mode` is `local`. */
-	readonly local?: WordPressEnv
-}
-
-/** Environment values an integration contributes, either as a typed record or a lazy reader. */
-export type EnvSource = KizloEnv | EnvReader
-
-/** Read one scalar value by dotted path from an environment record or reader. */
-export function readEnv(source: EnvSource, name: string): string | undefined {
-	if (typeof source === "function") return source(name)
-
-	let value: string | EnvRecord | undefined = source
-	for (const segment of name.split(".")) {
-		if (!value || typeof value === "string") return undefined
-		value = value[segment]
-	}
-	return typeof value === "string" ? value : undefined
-}
-
-/** Required environment values the composed source does not provide. */
-export function missingEnv(source: EnvSource, required: readonly string[]): string[] {
-	return required.filter((name) => !readEnv(source, name)?.trim())
-}
-
-export interface Integration<TId extends string, TProcedures extends AnyProcedureTree = Record<never, never>> {
+/** Compose client behavior without adding an application API server. Setup state belongs to one client. */
+export interface Integration<
+	TId extends string = string,
+	TClient extends object = object,
+	TTarget extends "browser" | "server" = "browser" | "server",
+> {
 	id: TId
-	/** Procedures the integration exposes. Each entry or nested group becomes a client method under its `id`. */
-	procedures?: TProcedures
-	/** Webhook event handlers, built with `createEventHandler`, run when WordPress emits a matching event. */
-	events?: EventHandler[]
-	/** Auth, captcha, geo, logger, or cookies adapters the integration supplies. */
-	adapters?: ServiceAdapters
-	/** Runtime-neutral environment values the integration contributes. Later concrete values replace earlier ones. */
-	env?: EnvSource
-	/** Environment, endpoint, and WordPress plugin requirements checked at their documented lifecycle points. */
-	requires?: IntegrationRequirements
-	/**
-	 * Mount position, ascending, defaulting to `0`. Mounting first means supplying the baseline a later
-	 * integration overrides, so a framework integration declares a negative order to land ahead of app
-	 * integrations however the `integrations` array is written.
-	 */
+	target: TTarget
 	order?: number
+	adapters?: IntegrationAdapters<TTarget>
+	/** Signed webhook handlers contributed to the server receiver. */
+	events?: TTarget extends "server" ? readonly EventHandler[] : never
+	requires?: {
+		endpoints?: readonly string[]
+		plugins?: readonly IntegrationPluginRequirement[]
+	}
+	setup?(context: IntegrationContext<TTarget>): IntegrationHooks<TTarget> & { client?: TClient }
 }
 
-export type AnyIntegration = Integration<any, AnyProcedureTree>
+export type BrowserIntegration<TId extends string = string, TClient extends object = object> = Integration<TId, TClient, "browser">
+export type ServerIntegration<TId extends string = string, TClient extends object = object> = Integration<TId, TClient, "server">
 
-export type ExtractIntegrationProcedures<TIntegration extends AnyIntegration> =
-	TIntegration extends Integration<infer Name, infer Procedures>
-		? [keyof Procedures] extends [never]
-			? never
-			: string extends keyof Procedures
-				? never
-				: Record<Name, Procedures>
-		: never
+export type IntegrationClient<TIntegrations extends readonly Integration[]> = [TIntegrations[number]] extends [never]
+	? object
+	: UnionToIntersection<
+			TIntegrations[number] extends infer T
+				? T extends Integration<infer TId, infer TClient>
+					? keyof TClient extends never
+						? object
+						: Record<TId, TClient>
+					: never
+				: never
+		>
 
-export type InferIntegrationProcedures<TIntegrations extends readonly AnyIntegration[]> = TIntegrations extends readonly []
-	? Record<never, never>
-	: ExtractIntegrationProcedures<TIntegrations[number]> extends infer R
-		? [R] extends [never]
-			? Record<never, never>
-			: UnionToIntersection<R>
-		: never
-
-export function createIntegration<TId extends string, TProcedures extends AnyProcedureTree = Record<never, never>>(
-	integration: Integration<TId, TProcedures>,
-) {
-	return integration
+export function setupIntegrations(
+	integrations: readonly Integration[],
+	context: IntegrationContext,
+): { hooks: IntegrationHooks[]; clients: Record<string, object> } {
+	for (const integration of integrations) {
+		if (integration.target !== context.runtime)
+			throw new TypeError(`The "${integration.id}" integration targets ${integration.target}, not ${context.runtime}`)
+		if (context.runtime === "browser" && integration.events !== undefined)
+			throw new TypeError("Webhook events require a server integration")
+	}
+	const ids = new Set<string>()
+	const clients: Record<string, object> = Object.create(null)
+	const mounted = [...integrations]
+		.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+		.map((integration) => {
+			if (ids.has(integration.id)) throw new TypeError(`Duplicate integration "${integration.id}"`)
+			ids.add(integration.id)
+			for (const path of integration.requires?.endpoints ?? []) {
+				let node: unknown = context.introspection
+				for (const key of path.split(".")) node = node && typeof node === "object" ? Reflect.get(node, key) : undefined
+				if (!node)
+					throw new TypeError(
+						`The "${integration.id}" integration requires "${path}". Install its WordPress plugin and run kizlo generate.`,
+					)
+			}
+			const { client, ...hooks } = integration.setup?.(context) ?? {}
+			if (client) {
+				const namespace = Reflect.get(context.introspection, integration.id)
+				for (const key of Object.keys(client))
+					if (namespace && typeof namespace === "object" && key in namespace)
+						throw new TypeError(`Integration "${integration.id}" cannot replace generated endpoint "${key}"`)
+				clients[integration.id] = client
+			}
+			return integration.requires?.plugins?.length ? withPluginRequirements(integration, hooks) : hooks
+		})
+	return { hooks: mounted, clients }
 }
 
-/** Integrations in mount order. `sort` is stable, so integrations sharing an `order` keep their declared order. */
-export function sortIntegrations<TIntegration extends AnyIntegration>(integrations: readonly TIntegration[]): TIntegration[] {
-	return [...integrations].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+/** Add each integration's helpers under its ID while preserving the generated API tree. */
+export function extendClient<TClient extends object, TIntegrations extends readonly Integration[]>(
+	client: TClient,
+	clients: Record<string, object>,
+): TClient & IntegrationClient<TIntegrations> {
+	const cache = new Map<PropertyKey, object>()
+	return new Proxy(client, {
+		get(target, key, receiver) {
+			if (typeof key !== "string" || !Object.hasOwn(clients, key)) return Reflect.get(target, key, receiver)
+			if (!cache.has(key)) {
+				const helpers = clients[key]
+				if (!helpers) return Reflect.get(target, key, receiver)
+				const namespace: object = Object(Reflect.get(target, key, receiver))
+				cache.set(
+					key,
+					new Proxy(helpers, {
+						get(own, name, ownReceiver) {
+							return Object.hasOwn(own, name) ? Reflect.get(own, name, ownReceiver) : Reflect.get(namespace, name)
+						},
+						has(own, name) {
+							return name in own || name in namespace
+						},
+					}),
+				)
+			}
+			return cache.get(key)
+		},
+		has(target, key) {
+			return Object.hasOwn(clients, key) || key in target
+		},
+	}) as TClient & IntegrationClient<TIntegrations>
 }
 
-/** The declared subtrees the generated tree does not have. */
-export function missingEndpoints(endpoints: object, required: readonly string[]): string[] {
-	return required.filter((path) => {
-		let node: unknown = endpoints
-		for (const key of path.split(".")) {
-			if (node === null || typeof node !== "object" || !(key in node)) return true
-			node = (node as Record<string, unknown>)[key]
-		}
-		return false
-	})
-}
-
-/**
- * Fail at startup when an integration's endpoints are not in the generated tree, naming the plugins that
- * would have put them there.
- *
- * Absent endpoints mean the WordPress half is missing, too old to describe its routes, or the tree was
- * generated against a different WordPress. Left alone it surfaces as a property access on `undefined`
- * inside whichever procedure ran first, which says nothing about any of that.
- */
-export function assertIntegrationEndpoints(integration: AnyIntegration, endpoints: object): void {
-	const required = integration.requires?.endpoints
-	if (!required?.length) return
-
-	const missing = missingEndpoints(endpoints, required)
-	if (missing.length === 0) return
-
-	const plugins = integration.requires?.plugins
-	const cause = plugins?.length
-		? `The "${integration.id}" integration plugin is outdated. Update ${plugins
-				.map((plugin) => `${plugin.name} to ${plugin.version} or newer`)
-				.join(" and ")}, then run \`kizlo generate\` to refresh introspection.ts.`
-		: `The "${integration.id}" integration is missing routes in your introspection. Run \`kizlo generate\` against a WordPress that serves them to refresh introspection.ts.`
-
-	const routes = missing.map((route) => `  - ${route}`).join("\n")
-	const link = `Download the latest version: https://kizlo.io/integrations/${integration.id}`
-
-	throw new KizloError("MISSING_WORDPRESS_ENDPOINTS", {
-		message: `${cause}\n\nMissing routes:\n${routes}\n\n${link}`,
-	})
-}
-
-/** Fail at startup when an integration's required environment values are absent. */
-export function assertIntegrationEnv(integration: AnyIntegration, env: EnvSource): void {
-	const required = integration.requires?.env
-	if (!required?.length) return
-
-	const missing = missingEnv(env, required)
-	if (missing.length === 0) return
-
-	throw new KizloError("MISSING_ENV_VALUE", {
-		message: `The "${integration.id}" integration requires environment values that are missing: ${missing.join(", ")}.`,
-	})
+function withPluginRequirements(integration: Integration, hooks: IntegrationHooks): IntegrationHooks {
+	return {
+		...hooks,
+		async onResponse(response, request, context) {
+			const versions = parseIntegrationVersions(response.headers.get(INTEGRATION_VERSIONS_HEADER))
+			for (const requirement of integration.requires?.plugins ?? []) {
+				const installed = versions[requirement.name]
+				if (!satisfiesVersion(installed, requirement.version)) throw new Error(integrationUpdateMessage(requirement, installed))
+			}
+			return hooks.onResponse?.(response, request, context)
+		},
+	}
 }

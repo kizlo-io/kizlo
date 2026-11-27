@@ -56,8 +56,8 @@ export class SettingsService {
 		return this.wordpress.kizlo.settings.headless.update({ body: input })
 	}
 
-	public async updatePostType(key: string, input: PostTypeSettingsInput): Promise<WP_EndpointResult<"kizlo.settings.postTypes.update">> {
-		return this.wordpress.kizlo.settings.postTypes.update({ params: { slug: key }, body: input })
+	public async updatePostType(key: string, input: PostTypeSettingsInput): Promise<WP_EndpointResult<"kizlo.settings.post_types.update">> {
+		return this.wordpress.kizlo.settings.post_types.update({ params: { slug: key }, body: input })
 	}
 
 	public async updateTaxonomy(key: string, input: TaxonomySettingsInput): Promise<WP_EndpointResult<"kizlo.settings.taxonomies.update">> {

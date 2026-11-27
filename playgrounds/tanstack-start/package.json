@@ -1,0 +1,35 @@
+{
+	"name": "@playgrounds/tanstack-start",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev:playground": "pnpm withEnv -- vite --host 0.0.0.0 --port 3001 --strictPort",
+		"build": "pnpm withEnv -- vite build",
+		"typecheck": "tsr generate && tsc --noEmit",
+		"smoke": "pnpm withEnv -- node scripts/smoke.mjs",
+		"withEnv": "dotenv -e ../../.env"
+	},
+	"dependencies": {
+		"@kizlo/clerk": "workspace:*",
+		"@kizlo/shared": "workspace:*",
+		"@kizlo/woocommerce": "workspace:*",
+		"@tanstack/react-router": "catalog:",
+		"@tanstack/react-start": "catalog:",
+		"kizlo": "workspace:*",
+		"react": "catalog:react19",
+		"react-dom": "catalog:react19",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@tanstack/router-cli": "catalog:",
+		"@tooling/typescript": "workspace:*",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:react19",
+		"@types/react-dom": "catalog:react19",
+		"@vitejs/plugin-react": "catalog:",
+		"dotenv-cli": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:"
+	}
+}
