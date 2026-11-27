@@ -35,10 +35,12 @@ class StorefrontModule
     public function register(): void
     {
         StorefrontSchema::register();
+        kizlo_register_event(['type' => self::EVENT, 'data' => ['type' => 'null']]);
 
         kizlo_register_route([
             'id'        => 'woocommerce.kizlo.storefront',
             'operation' => 'retrieve',
+            'access'    => 'public',
             'method'    => 'GET',
             'route'     => '/woocommerce/storefront',
             'summary'   => 'The store settings a storefront renders with',

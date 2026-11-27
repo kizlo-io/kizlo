@@ -1,94 +1,83 @@
 ---
-title: createIntegration
-description: Define an integration block with procedures, events, adapters, environment values, and requirements.
+title: createBrowserIntegration / createServerIntegration
+description: Add client behavior, typed helpers, and signed webhook handlers.
 ---
 
-`createIntegration` defines one integration block. A provider can ship its
-[procedures](/docs/reference/functions/create-procedure), webhook events, service adapters, and WordPress
-requirements together, then the app registers that one integration through `createKizlo`.
+Import `createBrowserIntegration` from `kizlo/browser` or `createServerIntegration` from `kizlo/server`. Mount each integration in the matching client's `integrations` array. Only `id` is required; event-only integrations can omit `setup`.
 
-## Parameters
+## Configure an integration
+
+| Property | Purpose |
+| --- | --- |
+| `id` | Unique namespace for returned client helpers |
+| `order` | Ascending adapter, setup, and hook order; defaults to `0` |
+| `target` | Assigned by the factory; mismatches fail before setup |
+| `adapters` | Cookies and logging defaults; server integrations can also provide incoming headers, request context, and geo |
+| `events` (server only) | Signed webhook handlers registered by `server.handler` |
+| `requires.endpoints` | Required dotted paths in generated introspection |
+| `requires.plugins` | Required WordPress plugins and minimum versions |
+| `setup(context)` | Creates hooks and optional typed client helpers once per client |
+
+Adapter contributions are merged before setup. Later defined values override earlier ones; explicit client `adapters` override integration defaults. Browser clients supply browser cookies automatically. Mount `nextjs()` from `kizlo/nextjs/server`, `astro()` from `kizlo/astro/server`, or `tanstackStart()` from the matching `kizlo/tanstack-start/react/server` or `kizlo/tanstack-start/solid/server` entry. Astro also requires `kizloMiddleware` in `src/middleware.ts` and a Node-compatible runtime.
+
+## Use shared context
+
+| Property | Available in | Purpose |
+| --- | --- | --- |
+| `url` | Both runtimes | Configured WordPress URL |
+| `runtime` | Both | Literal `browser` or `server` |
+| `introspection` | Both | Raw generated endpoint definitions |
+| `wordpress` | Both | Callable generated API, typed for that runtime; excludes integration helpers |
+| `cookies` | Both | Async `get`, `set`, and `delete` cookie service |
+| `logger` | Both | Configured `debug`, `info`, `warn`, `error`, and `child` methods |
+| `headers` | Server | Async, read-only incoming `get`, `has`, and `getAll`; returned headers are copies |
+| `getConnInfo()` | Server | Async configured connection information, or `null` when unavailable |
+
+Framework adapters resolve the current visitor lazily when a service is used. Request scoping stays internal; integrations do not need an invocation mode.
+
+Setup stays synchronous. Await headers, cookies, and connection information inside helpers or hooks; adapters resolve the current visitor on each call. A missing server cookie adapter throws when cookie access is attempted. The cookie adapter determines the default `Secure` flag through `isSecure()`; explicit cookie options take precedence. `cookies.getScope()` returns an opaque identity for the current cookie jar, useful for isolating pending operations. Custom adapters can implement `getScope()` when resolving their jar asynchronously; tokens remain in cookies.
+
+Provide `adapters.headers.getAll()` to read incoming headers lazily. Next.js exports `createNextHeadersInterface()` from `kizlo/nextjs/server`; it awaits the public `headers()` API only when used. Direct calls without a header adapter or request scope have empty incoming headers.
+
+## Return typed helpers
+
+Return a `client` object to expose methods under the integration ID. Inputs and return values are inferred; callers do not pass context. Helpers cannot replace generated operations. These methods run locally and need runtime validation when consuming untrusted data.
 
 ```ts
-createIntegration(integration)
-```
+import { createServerIntegration } from "kizlo/server"
 
-### `id`
-
-The integration's namespace: a string literal, unique across registered integrations. It becomes the key on the
-client when the integration has procedures. IDs cannot duplicate another integration or collide with a core namespace
-such as `posts`, `settings`, or `webhooks`.
-
-### Integration fields
-
-Every contribution is optional, so an integration can be procedure-only, event-only, adapter-only, or any mix:
-
-<AutoTypeTable
-  path="../packages/kizlo/src/shared/integration.ts"
-  name="Integration"
-  type={`Integration<string, AnyProcedureTree>`}
-/>
-
-- **`procedures`**: a nested procedure tree mounted below `id`. An absent or empty tree adds no client namespace.
-- **`events`**: webhook handlers created with `createEventHandler`.
-- **`adapters`**: auth, captcha, geo, logger, or cookies implementations. See
-  [Adapter precedence](/docs/concepts/adapter#which-adapter-wins).
-- **`env`**: a typed, runtime-neutral record or reader composed in mount order. `KizloEnv` exposes
-  `baseUrl`, `mode`, `remote`, and `local`. Runtime integrations only map these values.
-  Kizlo selects the active WordPress connection after composition. Custom provider keys are also accepted.
-  Concrete leaf values replace earlier values; `undefined` is ignored.
-- **`requires`**: environment values and generated endpoint subtrees checked when the server starts, plus plugin
-  versions checked from WordPress response headers. Nested environment values use dotted paths such as
-  `remote.wordpressUrl`.
-- **`order`**: mount position, ascending, defaulting to `0`. Integrations sharing an `order` keep their declared
-  order. Mounting first means supplying the baseline a later integration overrides, so a framework integration
-  declares a negative `order` to land ahead of app integrations. See
-  [Adapter precedence](/docs/concepts/adapter#which-adapter-wins).
-
-## Returns
-
-The same integration object, with its literal `id` and procedure tree preserved for client inference.
-
-## Examples
-
-Keep provider setup inside the integration factory. Consumers register the result without importing or wiring the
-provider's adapter separately:
-
-```ts title="src/lib/kizlo/server/provider/index.ts"
-import { createIntegration, createProcedure } from "kizlo"
-import { z } from "zod"
-import { providerAuth } from "./auth"
-import type { ProviderOptions } from "./types"
-
-export const provider = (options: ProviderOptions) =>
-  createIntegration({
-    id: "provider",
-    env: { providerRegion: process.env.PROVIDER_REGION },
-    adapters: { auth: providerAuth(options) },
-    requires: {
-      env: ["providerRegion"],
-      plugins: [{ name: "provider-plugin", version: "1.2.0" }],
-      endpoints: ["provider.profile"],
-    },
-    procedures: {
-      profile: createProcedure(
-        { scope: "remote", output: z.object({ id: z.number(), email: z.string().optional() }) },
-        async ({ context, errors }) => {
-          const user = await context.getAuthUser()
-          if (!user) throw errors.UNAUTHORIZED()
-          return { id: user.id, email: user.email }
+const preferences = createServerIntegration({
+  id: "preferences",
+  setup(context) {
+    return {
+      client: {
+        async remember(input: { key: string; value: string }) {
+          await context.cookies.set({
+            name: `preference-${input.key}`,
+            value: input.value,
+            options: { path: "/", sameSite: "lax" },
+          })
+          context.logger.debug("Saved preference", {
+            userAgent: await context.headers.get("user-agent"),
+          })
+          return { saved: true as const }
         },
-      ),
-    },
-  })
-```
-
-Register it, and `client.provider.profile()` is typed from the procedure's `output`:
-
-```ts title="src/lib/kizlo/server/index.ts"
-import { provider } from "./provider"
-
-export const { client, handler } = createKizlo({
-  integrations: [provider({ secret: process.env.PROVIDER_SECRET! })],
+      },
+    }
+  },
 })
 ```
+
+After mounting `preferences`, `await server.preferences.remember({ key: "theme", value: "dark" })` returns `{ saved: true }`. Missing fields or incorrect input types fail TypeScript checking. A helper can call `context.wordpress` to invoke generated endpoints through the configured hooks and authentication.
+
+## Handle outgoing requests
+
+Return `onRequest(request, context)` or `onResponse(response, request, context)` from setup. Both receive native fetch objects and the shared services plus readonly `access` (`public`, `authenticated`, `custom`, or `admin`). Their context is one frozen snapshot per outgoing WordPress call; it identifies that call across both hooks. `context.headers` reads incoming frontend headers; the `request` argument is the outgoing WordPress request.
+
+Return a replacement `Request` or `Response` to transform the next callback's value, or return nothing to observe it. Callbacks may be async. Read bodies through `.clone()` when observing them. Hook failures become request errors, and `.call()` throws them. Core enforces origin, administrator credentials, and cancellation after replacements.
+
+## Receive events
+
+Server event handlers receive the shared server services, the incoming webhook `request`, incoming `headers` store, and mutable `responseHeaders`. Mount `server.handler` with a framework wrapper and configure `siteSecret`; see [signed events](/docs/concepts/integration#receive-signed-events). A standalone `createWebhookHandler` without client context provides request cookies and logging, but accessing WordPress connection services requires mounting the server client's handler.
+
+Publish browser and server implementations through separate package entry points. Keep DOM access in browser code and private dependencies in server code. TypeScript and runtime checks reject cross-mounting; browser package conditions reject server-entry imports in browser builds.

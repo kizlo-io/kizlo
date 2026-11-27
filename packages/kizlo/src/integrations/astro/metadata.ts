@@ -1,7 +1,7 @@
 import type { IconDescriptor } from "../../brand/icons"
 import { resolveIcons } from "../../brand/icons"
 import { WEB_MANIFEST_ROUTE } from "../../brand/manifest"
-import type { S2SClient } from "../../kizlo"
+import type { PublicApiClient } from "../../public-api"
 import type { SeoHead } from "../../seo/schema"
 
 export { renderJsonLd } from "../../seo/utils"
@@ -54,8 +54,8 @@ export interface PageHead {
 }
 
 /** Resolve the root brand/site head from WordPress settings (icons, manifest, theme color, base URL). */
-export async function resolveRootHead(client: S2SClient<[]>): Promise<RootHead> {
-	const settings = await client.settings.get.call()
+export async function resolveRootHead(client: PublicApiClient): Promise<RootHead> {
+	const settings = await client.kizlo.site.retrieve.call()
 	const { icon, appleTouch } = resolveIcons(settings.brand)
 
 	const light = settings.brand.theme_color
@@ -78,15 +78,19 @@ export function resolvePageHead(head: SeoHead): PageHead {
 		title: head.title,
 		description: head.og.description || undefined,
 		canonical: head.canonical,
-		robots: [head.robots.index, head.robots.follow, head.robots.maxSnippet, head.robots.maxImagePreview, head.robots.maxVideoPreview].join(
-			", ",
-		),
+		robots: [
+			head.robots.index,
+			head.robots.follow,
+			head.robots.max_snippet,
+			head.robots.max_image_preview,
+			head.robots.max_video_preview,
+		].join(", "),
 		og: {
 			type: head.og.type,
 			title: head.og.title,
 			description: head.og.description || undefined,
 			url: head.og.url,
-			siteName: head.og.siteName,
+			siteName: head.og.site_name,
 			locale: head.og.locale,
 			image: head.og.image
 				? {
@@ -104,7 +108,7 @@ export function resolvePageHead(head: SeoHead): PageHead {
 			site: head.twitter.site ?? undefined,
 			creator: head.twitter.creator ?? undefined,
 			image: head.twitter.image ?? undefined,
-			imageAlt: head.twitter.imageAlt ?? undefined,
+			imageAlt: head.twitter.image_alt ?? undefined,
 		},
 	}
 }

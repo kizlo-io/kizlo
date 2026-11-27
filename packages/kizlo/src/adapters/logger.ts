@@ -67,3 +67,21 @@ export function consoleLog(opts: ConsoleLogAdapterOptions = {}): LoggerAdapter {
 }
 
 export const noopAdapter: LoggerAdapter = () => {}
+
+/** Build the shared logger service from its adapter. */
+export function createLogger(adapter: LoggerAdapter = noopAdapter): Logger {
+	function build(bound: Record<string, unknown>): Logger {
+		const emit = (level: LogLevel, message: string, context?: Record<string, unknown>, error?: Error) => {
+			const fields = { ...bound, ...context }
+			void adapter({ level, message, error, timestamp: new Date(), context: Object.keys(fields).length ? fields : undefined })
+		}
+		return {
+			debug: (message, context) => emit("debug", message, context),
+			info: (message, context) => emit("info", message, context),
+			warn: (message, context) => emit("warn", message, context),
+			error: (message, error, context) => emit("error", message, context, error),
+			child: (context) => build({ ...bound, ...context }),
+		}
+	}
+	return build({})
+}

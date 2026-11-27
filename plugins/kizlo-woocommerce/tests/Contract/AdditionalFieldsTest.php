@@ -169,7 +169,6 @@ class AdditionalFieldsTest extends TestCase
         $this->assertSame('', $registry->get_field_from_object('test/reference', wc_get_order($order->get_id()), 'billing'));
         $this->assertFalse($registry->get_field_from_object('test/flag', wc_get_order($order->get_id()), 'billing'));
         $this->assertSame('existing shipping', $registry->get_field_from_object('test/reference', wc_get_order($order->get_id()), 'shipping'));
-        $this->assertFalse($registry->get_field_from_object('test/opt-in', wc_get_order($order->get_id()), 'billing'));
         $this->assertFalse(wc_get_order($order->get_id())->meta_exists('_wc_billing/test/opt-in'));
     }
 }

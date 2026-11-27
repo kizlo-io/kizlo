@@ -1,106 +1,56 @@
 ---
 title: createEventHandler
-description: Handle a WordPress webhook event inside an integration.
+description: Receive typed WordPress events inside a server integration.
 ---
 
-`createEventHandler` builds a handler that runs when WordPress emits a webhook event: a post published, a term
-deleted, or a custom event from your own plugin. Put the result in an
-[integration](/docs/reference/functions/create-integration)'s `events` array. Kizlo dispatches each incoming
-event to every handler that matches.
+Import `createEventHandler` from `kizlo/server`. Select a contract generated from a [WordPress registration](/docs/php/functions/emit-event#register-an-event); the callback receives its inferred payload without another schema declaration.
 
-Handlers run server-side. By default, failures are logged and the request succeeds. Required handlers can
-opt into failed acknowledgements so the sender retries. All matching handlers are awaited.
+```ts title="src/lib/kizlo/server/inventory.ts"
+import { createEventHandler, createServerIntegration } from "kizlo/server"
+import { eventIntrospection } from "../generated/introspection"
 
-## Parameters
-
-It takes two forms:
-
-```ts
-createEventHandler(handler)         // receive every built-in event
-createEventHandler(events, handler) // declare custom events, then receive only those
+export const inventory = createServerIntegration({
+  id: "inventory",
+  events: [createEventHandler(
+    eventIntrospection["inventory.changed"],
+    async (event, context) => {
+      context.logger.error("Inventory changed", { product_id: event.data.product_id })
+    },
+  )],
+})
 ```
 
-### `events`
+Mount the integration in the server client's `integrations` array. Expose `server.handler` through the [framework wrapper](/docs/concepts/integration#receive-signed-events).
 
-Optional. An array declaring the custom event types this handler accepts and a schema for each one's `data`. Omit
-it to receive every built-in WordPress event instead. Each entry:
+## Receive every registered event
 
-<AutoTypeTable
-  path="../packages/kizlo/src/webhook/index.ts"
-  name="EventDeclaration"
-  type={`AnyEvents[number]`}
-/>
+Use `createEventHandler(handler)` and pass generated `eventIntrospection` to `createServerClient`. Switching on `event.type` narrows its data:
 
-### `handler`
-
-`(event, context) => void | Promise<void>`. Runs for each matching event. It receives:
-
-- **`event`**: the `{ type, data }` payload, or `null` when the request carries no recognized event. With
-  `events` declared, `event` is narrowed to your union, so switching on `event.type` types `event.data`. Without
-  it, `event` is the built-in event shape.
-- **`context`**: a [`ProcedureContext`](/docs/reference/types/procedure-context).
-
-## Returns
-
-An `EventHandler`. List it in an integration's `events` array.
-
-## Examples
-
-Handle built-in events by switching on `event.type`. Each case narrows `event.data`:
-
-```ts title="src/lib/kizlo/server/cache/index.ts"
-import { createEventHandler } from "kizlo"
-
-export const onContentChange = createEventHandler(async (event, context) => {
-  if (!event) return
-
-  switch (event.type) {
-    case "post.updated": // event.data → { post_id, post_type }
-      await revalidatePath(`/posts/${event.data.post_id}`)
-      break
-    case "term.deleted": // event.data → { term_id, taxonomy, post_types, count }
-      context.logger.info("term removed", { id: event.data.term_id })
-      break
+```ts
+const changes = createEventHandler(async (event, context) => {
+  if (event?.type === "post.updated") {
+    context.logger.error("Post changed", { id: event.data.post_id })
   }
 })
 ```
 
-Handle a custom event by declaring its type and `data` schema first, so the handler is typed to that union.
-Your WordPress plugin emits it with [`kizlo_emit_event`](/docs/php/functions/emit-event):
+A descriptor-bound handler carries its contract itself. `context` contains the original `request`, incoming `headers` store, mutable `responseHeaders`, and an error `logger`.
+
+## Validate before dispatch
+
+The receiver verifies the signature before validating the registered payload. Invalid signed data returns 422; malformed JSON returns 400 and invalid signatures return 403. Unknown events without a matching handler are acknowledged without dispatch.
+
+Legacy explicit schema declarations remain available as `createEventHandler([{ types, data }], handler)`. They can narrow a generated producer contract, but cannot weaken its validation. Prefer WordPress registrations for outgoing application events.
+
+## Require handler success
+
+The default handler failure policy is `"log"`. Set `failureMode: "retry"` when delivery must be retried after a handler fails:
 
 ```ts
-import { createEventHandler } from "kizlo"
-import { z } from "zod"
-
-export const onReview = createEventHandler(
-  [{ types: ["review.created"], data: z.object({ review_id: z.number(), rating: z.number() }) }],
-  async (event, context) => {
-    if (event?.type !== "review.created") return
-    context.logger.info("new review", { rating: event.data.rating }) // data is typed
-  },
-)
-```
-
-## Require success before acknowledging
-
-Set `failureMode: "retry"` on an `EventHandler`; the default is `"log"`:
-
-```ts
-const requiredHandler = {
-  ...createEventHandler(async (event, context) => {
-    if (!event) return
-    await updateSearchIndex(event)
-  }),
+const required = {
+  ...createEventHandler(eventIntrospection["inventory.changed"], updateInventory),
   failureMode: "retry" as const,
 }
 ```
 
-Every matching handler finishes even when another fails. A required failure returns 503, or 429 with
-`Retry-After` when rate limiting is identified; detailed errors stay in server logs. For retry-mode handlers
-with explicit schemas, the type matches first and that schema validates before permissive built-in schemas.
-Malformed matched data returns 422 rather than a successful no-op. Default handlers retain legacy validation.
-
-The [optional Cloudflare revalidator](/docs/quickstarts/cloudflare#revalidate-on-wordpress-changes) opts into
-this mode. A retried request can rerun successful handlers too. Make side effects idempotent and use the
-logical ID from `context.request?.headers.get("webhook-id")` when needed. See
-[delivery and recovery](/docs/php/functions/emit-event#delivery-and-recovery) for sender guarantees.
+All matching handlers finish before acknowledgement. Required failures return 503, or 429 with `Retry-After` for rate limiting. A retry can repeat successful side effects; use the stable `context.request.headers.get("webhook-id")` and make your handler idempotent. See [delivery and recovery](/docs/php/functions/emit-event#delivery-and-recovery).

@@ -1,8 +1,8 @@
-import { arrayable, BooleanLike, lenient, Metadata, NumberLike } from "@kizlo/shared"
+import { arrayable, BooleanLike, lenient, NumberLike } from "@kizlo/shared"
 import z from "zod/v4"
-import { Seo } from "../seo/schema"
-import { customFieldsSchema, IdentifierInput, ListMetadata, ListOrder } from "../shared/schema"
-import type { WP_CustomFields } from "../wordpress"
+import { IdentifierInput, ListOrder } from "../shared/schema"
+import type { WP_CustomFields, WP_EndpointData } from "../wordpress"
+import type { WP_Schema } from "../wordpress/types"
 
 const WP_TAG_ORDER_BYS = ["id", "include", "name", "slug", "include_slugs", "term_group", "description", "count"] as const
 
@@ -10,22 +10,11 @@ const WP_TAG_ORDER_BYS = ["id", "include", "name", "slug", "include_slugs", "ter
 // TAG
 // ====================================================
 
-export type TagCustomFields = WP_CustomFields<"kizlo.taxonomies.postTag">
-
-export const TagCustomFieldsSchema: z.ZodType<TagCustomFields, TagCustomFields> = customFieldsSchema<TagCustomFields>()
-
-export const Tag = z.object({
-	id: z.number(),
-	name: z.string(),
-	slug: z.string(),
-	url: z.string().nullable(),
-	description: z.string().nullable(),
-	postCount: z.number(),
-	seo: Seo.nullable(),
-	custom: TagCustomFieldsSchema,
-	meta: Metadata,
-})
-export type Tag = Omit<z.output<typeof Tag>, "custom"> & { custom: TagCustomFields }
+type PublicTag = WP_EndpointData<"tags.retrieve">
+export type TagCustomFields = [PublicTag] extends [never]
+	? WP_CustomFields<"kizlo.taxonomies.post_tag">
+	: NonNullable<PublicTag["kizlo"]>["custom"]
+export type Tag = WP_EndpointData<"kizlo.content.taxonomies.post_tag.retrieve">
 
 // ====================================================
 // RETRIEVE
@@ -35,26 +24,20 @@ export const RetrieveTagInput = z.object({
 	identifier: IdentifierInput,
 })
 export type RetrieveTagInput = z.input<typeof RetrieveTagInput>
+export type TagList = WP_EndpointData<"kizlo.content.taxonomies.post_tag.list">
 
-// ====================================================
-// LIST
-// ====================================================
-
-export const TagList = z.object({ items: z.array(Tag), meta: ListMetadata })
-export type TagList = Omit<z.output<typeof TagList>, "items"> & { items: Tag[] }
-
-export const TagOrderBy = z.enum(WP_TAG_ORDER_BYS)
-export type TagOrderBy = z.infer<typeof TagOrderBy>
+const TagOrderBy = z.enum(WP_TAG_ORDER_BYS)
+export type TagOrderBy = WP_Schema<"kizlo.final.tag_order_by">
 
 export const ListTagInput = z.object({
 	page: NumberLike.pipe(z.number().int().min(1)).catch(1).optional(),
-	perPage: lenient(NumberLike.pipe(z.number().int().min(1).max(100))),
+	per_page: lenient(NumberLike.pipe(z.number().int().min(1).max(100))),
 	search: lenient(z.string()),
 	exclude: lenient(arrayable(NumberLike)),
 	include: lenient(arrayable(NumberLike)),
 	order: lenient(ListOrder),
-	orderBy: lenient(TagOrderBy),
-	hideEmpty: lenient(BooleanLike),
+	order_by: lenient(TagOrderBy),
+	hide_empty: lenient(BooleanLike),
 	post: lenient(NumberLike),
 	slug: lenient(arrayable(z.string())),
 })

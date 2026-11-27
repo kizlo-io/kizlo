@@ -174,7 +174,7 @@ describe("startMcpServer", () => {
 
 		expect(payload.result?.structuredContent).toMatchObject({ count: 1 })
 		// The one result worth compressing: prose rather than the JSON the other two return.
-		expect(text).toContain("shipping.zoneLocations.update")
+		expect(text).toContain("shipping.zone_locations.update")
 		expect(() => JSON.parse(text)).toThrow()
 	})
 
@@ -184,7 +184,7 @@ describe("startMcpServer", () => {
 		await handshake(handle.url)
 
 		const payload = await callTool(handle.url, 7, "kizlo_call", {
-			route: "postTypes.book.retrieve",
+			route: "post_types.book.retrieve",
 			input: { params: { identifier: "a-book" } },
 		})
 
@@ -202,7 +202,7 @@ describe("startMcpServer", () => {
 		await handshake(handle.url)
 
 		const payload = await callTool(handle.url, 8, "kizlo_call", {
-			route: "shipping.zoneLocations.update",
+			route: "shipping.zone_locations.update",
 			input: { params: { zone_id: 3 }, body: [{ code: "GB" }] },
 		})
 
@@ -216,7 +216,7 @@ describe("startMcpServer", () => {
 		await handshake(handle.url)
 
 		const payload = await callTool(handle.url, 9, "kizlo_call", {
-			route: "postTypes.book.retrieve",
+			route: "post_types.book.retrieve",
 			input: { params: { identifier: "gone" } },
 		})
 
@@ -225,7 +225,7 @@ describe("startMcpServer", () => {
 		expect(payload.result?.content?.[0]?.text).toContain("rest_not_found")
 		expect(JSON.parse(payload.result?.content?.[1]?.text ?? "{}")).toMatchObject({
 			kind: "response",
-			route: "postTypes.book.retrieve",
+			route: "post_types.book.retrieve",
 			method: "GET",
 			status: 404,
 			error: { code: "rest_not_found", message: "No book.", data: { status: 404 } },
@@ -243,10 +243,10 @@ describe("startMcpServer", () => {
 		await handshake(handle.url)
 
 		const failures = [
-			await callTool(handle.url, 10, "kizlo_call", { route: "postTypes.book.nope" }),
-			await callTool(handle.url, 11, "kizlo_call", { route: "postTypes.book.retrieve", input: {} }),
-			await callTool(handle.url, 12, "kizlo_call", { route: "postTypes.book.retrieve", input: { params: { identifier: "gone" } } }),
-			await callTool(handle.url, 13, "kizlo_describe_route", { route: "postTypes.book.nope" }),
+			await callTool(handle.url, 10, "kizlo_call", { route: "post_types.book.nope" }),
+			await callTool(handle.url, 11, "kizlo_call", { route: "post_types.book.retrieve", input: {} }),
+			await callTool(handle.url, 12, "kizlo_call", { route: "post_types.book.retrieve", input: { params: { identifier: "gone" } } }),
+			await callTool(handle.url, 13, "kizlo_describe_route", { route: "post_types.book.nope" }),
 		]
 
 		for (const failure of failures) {
@@ -301,7 +301,7 @@ describe("startMcpServer", () => {
 
 		expect(handle.port).toBe(port)
 		expect(structured).toMatchObject({ count: 1 })
-		expect(structured.routes[0]?.name).toBe("postTypes.magazine.list")
+		expect(structured.routes[0]?.name).toBe("post_types.magazine.list")
 	})
 
 	it("stops listening once the session ends", async () => {

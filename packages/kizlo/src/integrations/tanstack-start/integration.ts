@@ -1,19 +1,12 @@
-import { FRAMEWORK_INTEGRATION_ORDER } from "../../shared/constants"
-import { createIntegration, type EnvSource } from "../../shared/integration"
-import { runtimeEnv } from "../runtime-env"
+import { createServerIntegration } from "../../server"
+import { startCookies } from "./cookies"
+import { getStartRequestContext } from "./request-context"
 
-export interface TanstackStartOptions {
-	/** Environment source. Defaults to `process.env`. */
-	env?: EnvSource
-}
-
-/** Integrate Kizlo with the TanStack Start server runtime. */
-export function tanstackStart(options: TanstackStartOptions = {}) {
-	const source = options.env ?? process.env
-
-	return createIntegration({
+/** Supply Start's request-scoped cookies and incoming request to every server integration. */
+export function tanstackStart() {
+	return createServerIntegration({
 		id: "tanstack-start",
-		order: FRAMEWORK_INTEGRATION_ORDER,
-		env: runtimeEnv(source, "VITE_KIZLO_BASE_URL"),
+		order: -100,
+		adapters: { cookies: startCookies(), requestContext: { get: getStartRequestContext } },
 	})
 }

@@ -1,0 +1,5 @@
+Significance: minor
+Type: changed
+
+Expose final browser submission endpoints with required server-verified CAPTCHA tokens, native CF7 validation and spam checks. Remove reliance on frontend integration validation.
+Return final snake_case API models directly from WordPress, including response transformations previously performed in the SDK.

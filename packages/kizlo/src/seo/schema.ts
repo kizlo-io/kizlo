@@ -1,103 +1,19 @@
 import { NumberLike } from "@kizlo/shared"
 import z from "zod/v4"
-
-export const SeoHead = z.object({
-	title: z.string(),
-	canonical: z.string(),
-	robots: z.object({
-		index: z.string(),
-		follow: z.string(),
-		maxSnippet: z.string(),
-		maxImagePreview: z.string(),
-		maxVideoPreview: z.string(),
-	}),
-	og: z.object({
-		locale: z.string(),
-		type: z.string(),
-		title: z.string(),
-		url: z.string(),
-		siteName: z.string(),
-		description: z.string(),
-		image: z
-			.object({
-				url: z.string(),
-				width: z.number().nullable(),
-				height: z.number().nullable(),
-				type: z.string().nullable(),
-				alt: z.string().nullable(),
-			})
-			.nullable(),
-	}),
-	twitter: z.object({
-		card: z.enum(["summary", "summary_large_image"]),
-		title: z.string(),
-		site: z.string().nullable(),
-		creator: z.string().nullable(),
-		description: z.string(),
-		image: z.string().nullable(),
-		imageAlt: z.string().nullable(),
-	}),
-	article: z
-		.object({
-			publishedTime: z.string(),
-			modifiedTime: z.string(),
-			author: z.string(),
-			authorUrl: z.string(),
-			section: z.string(),
-			tags: z.array(z.string()),
-		})
-		.nullable(),
-})
-export type SeoHead = z.infer<typeof SeoHead>
-
-export const SeoSchema = z.object({
-	"@context": z.literal("https://schema.org"),
-	"@graph": z.array(z.record(z.string(), z.unknown())),
-})
-export type SeoSchema = z.infer<typeof SeoSchema>
-
-export const Seo = z.object({
-	head: SeoHead,
-	schema: SeoSchema,
-})
-export type Seo = z.infer<typeof Seo>
+import type { WP_Schema } from "../wordpress/types"
+export type SeoHead = WP_Schema<"kizlo.final.seo_head">
+export type SeoSchema = WP_Schema<"kizlo.final.seo_schema">
+export type Seo = WP_Schema<"kizlo.final.seo">
 
 export const CONTENT_TYPES = ["post_type", "taxonomy", "author"] as const
-export const ContentType = z.enum(CONTENT_TYPES)
-export type ContentType = z.infer<typeof ContentType>
-
-export const Sitemap = z.object({
-	key: z.string(),
-	type: ContentType,
-	pages: z.number(),
-	lastmod: z.string(),
-})
-export type Sitemap = z.infer<typeof Sitemap>
-
-export const SitemapList = z.array(Sitemap)
-export type SitemapList = z.infer<typeof SitemapList>
-
-export const SitemapIndex = z.object({
-	origin: z.string(),
-	sitemaps: SitemapList,
-})
-export type SitemapIndex = z.infer<typeof SitemapIndex>
-
-export const SitemapUrlImage = z.object({
-	loc: z.string(),
-	title: z.string(),
-})
-export type SitemapUrlImage = z.infer<typeof SitemapUrlImage>
-
-export const SitemapUrl = z.object({
-	loc: z.string(),
-	lastmod: z.string(),
-	images: z.array(SitemapUrlImage),
-})
-export type SitemapUrl = z.infer<typeof SitemapUrl>
-
-export const SitemapUrlList = z.array(SitemapUrl)
-export type SitemapUrlList = z.infer<typeof SitemapUrlList>
+const ContentType = z.enum(CONTENT_TYPES)
+export type ContentType = WP_Schema<"kizlo.final.content_type">
+export type Sitemap = WP_Schema<"kizlo.final.sitemap">
+export type SitemapList = WP_Schema<"kizlo.final.sitemap_list">
+export type SitemapIndex = WP_Schema<"kizlo.final.sitemap_index">
+export type SitemapUrlImage = WP_Schema<"kizlo.final.sitemap_url_image">
+export type SitemapUrl = WP_Schema<"kizlo.final.sitemap_url">
+export type SitemapUrlList = WP_Schema<"kizlo.final.sitemap_url_list">
 
 export const ListSitemapUrlInputBase = z.object({
 	type: ContentType,
@@ -115,16 +31,5 @@ export const ListSitemapUrlInput = z.union([
 	}),
 ])
 export type ListSitemapUrlInput = z.infer<typeof ListSitemapUrlInput>
-
-export const RobotsRule = z.object({
-	userAgent: z.string(),
-	allow: z.array(z.string()),
-	disallow: z.array(z.string()),
-})
-export type RobotsRule = z.infer<typeof RobotsRule>
-
-export const Robots = z.object({
-	sitemaps: z.array(z.string()),
-	rules: z.array(RobotsRule),
-})
-export type Robots = z.infer<typeof Robots>
+export type RobotsRule = WP_Schema<"kizlo.final.robots_rule">
+export type Robots = WP_Schema<"kizlo.final.robots">

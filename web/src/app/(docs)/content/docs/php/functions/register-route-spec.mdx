@@ -25,7 +25,7 @@ kizlo_register_route_spec(callable $derive): void
 | Key | Type | Description |
 | --- | --- | --- |
 | `id` | `string` | API ID whose dot-separated segments become the client path. |
-| `operation` | `string` | Lowercase snake_case name, such as `list`, `retrieve`, or `bulk_delete`. The generated method is camelized. |
+| `operation` | `string` | Lowercase snake_case name, such as `list`, `retrieve`, or `bulk_delete`. The generated method preserves snake_case. |
 | `namespace` | `string` | Route namespace, such as `wc/v3`. |
 | `route` | `string` | Route path inside the namespace. |
 | `method` | `string` | One HTTP method. Arrays and the plural `methods` key are rejected. |

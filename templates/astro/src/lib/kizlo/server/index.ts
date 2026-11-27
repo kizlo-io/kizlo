@@ -1,6 +1,5 @@
-import { getSecret } from "astro:env/server"
-import { createKizlo } from "kizlo"
 import { astro } from "kizlo/astro/server"
-import { introspection } from "./generated"
+import { createServerClient } from "kizlo/server"
+import { serverIntrospection } from "../generated/introspection"
 
-export const { procedures, client, wordpress, handler } = createKizlo({ integrations: [astro({ env: getSecret })], introspection })
+export const client = createServerClient({ serverIntrospection, integrations: [astro()], url: import.meta.env.PUBLIC_KIZLO_WP_URL ?? "" })

@@ -2,7 +2,7 @@
 	"name": "@kizlo/clerk",
 	"version": "0.2.0",
 	"type": "module",
-	"description": "Clerk authentication adapter for Kizlo.",
+	"description": "Clerk session integration for direct Kizlo clients.",
 	"keywords": [
 		"wordpress",
 		"headless",
@@ -35,10 +35,29 @@
 				"default": "./dist/index.js"
 			}
 		},
-		"./test": {
+		"./browser": {
 			"import": {
-				"types": "./dist/test.d.ts",
-				"default": "./dist/test.js"
+				"types": "./dist/browser.d.ts",
+				"default": "./dist/browser.js"
+			}
+		},
+		"./server": {
+			"edge-light": {
+				"import": {
+					"types": "./dist/server.d.ts",
+					"default": "./dist/server.js"
+				}
+			},
+			"workerd": {
+				"import": {
+					"types": "./dist/server.d.ts",
+					"default": "./dist/server.js"
+				}
+			},
+			"browser": "./dist/server.browser.js",
+			"import": {
+				"types": "./dist/server.d.ts",
+				"default": "./dist/server.js"
 			}
 		}
 	},
@@ -57,16 +76,13 @@
 		"clean": "git clean -xdf .cache .turbo .kizlo .fallow dist node_modules"
 	},
 	"devDependencies": {
-		"@clerk/backend": "^3.17.1",
 		"@tooling/typescript": "workspace:*",
 		"@types/node": "catalog:",
-		"kizlo": "workspace:*",
 		"tsdown": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	},
-	"peerDependencies": {
-		"@clerk/backend": ">=3.0.0",
-		"kizlo": ">=0.16.0"
+	"dependencies": {
+		"kizlo": "workspace:*"
 	}
 }

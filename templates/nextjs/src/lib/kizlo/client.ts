@@ -1,4 +1,6 @@
-import { createKizloClient } from "kizlo/nextjs"
-import { contract } from "./server/generated"
+import { createBrowserClient } from "kizlo/browser"
+import { browserIntrospection } from "./generated/introspection"
 
-export const client = createKizloClient(contract)
+export function getBrowserClient() {
+	return createBrowserClient({ browserIntrospection, url: process.env.NEXT_PUBLIC_KIZLO_WP_URL ?? "" })
+}

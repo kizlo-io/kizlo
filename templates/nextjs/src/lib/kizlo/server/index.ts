@@ -1,5 +1,5 @@
-import { createKizlo } from "kizlo"
 import { nextjs } from "kizlo/nextjs/server"
-import { introspection } from "./generated"
+import { createServerClient } from "kizlo/server"
+import { serverIntrospection } from "../generated/introspection"
 
-export const { procedures, client, wordpress, handler } = createKizlo({ integrations: [nextjs()], introspection })
+export const client = createServerClient({ serverIntrospection, integrations: [nextjs()], url: process.env.NEXT_PUBLIC_KIZLO_WP_URL ?? "" })

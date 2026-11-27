@@ -1,0 +1,6 @@
+import { createBrowserClient } from "kizlo/browser"
+import { browserIntrospection } from "./generated/introspection"
+
+export function getBrowserClient() {
+	return createBrowserClient({ browserIntrospection, url: import.meta.env.VITE_KIZLO_WP_URL ?? "" })
+}

@@ -1,15 +1,39 @@
 import type { BrandSettings } from "@kizlo/shared"
 import { describe, expect, test } from "vitest"
-import type { S2SClient } from "../../kizlo"
+import type { PublicApiClient } from "../../public-api"
 import type { SeoHead } from "../../seo/schema"
 import { createHomeMetadata, createRootViewport } from "./metadata"
 
-function clientWithBrand(brand: Partial<BrandSettings>): S2SClient<[]> {
-	return { settings: { get: { call: async () => ({ brand }) } } } as unknown as S2SClient<[]>
+function clientWithBrand(brand: Partial<BrandSettings>): PublicApiClient {
+	return { kizlo: { site: { retrieve: { call: async () => ({ brand }) } } } } as unknown as PublicApiClient
 }
 
-function clientWithHomepageHead(head: Partial<SeoHead>): S2SClient<[]> {
-	return { seo: { homepage: { call: async () => ({ head }) } } } as unknown as S2SClient<[]>
+function clientWithHomepageHead(head: Partial<SeoHead>): PublicApiClient {
+	return {
+		kizlo: {
+			seo: {
+				homepage: {
+					retrieve: {
+						call: async () => ({
+							head: {
+								...head,
+								og: { ...head.og, site_name: head.og?.site_name },
+								robots: {
+									index: head.robots?.index,
+									follow: head.robots?.follow,
+									"max-snippet": head.robots?.max_snippet,
+									"max-image-preview": head.robots?.max_image_preview,
+									"max-video-preview": head.robots?.max_video_preview,
+								},
+								twitter: { ...head.twitter, image_alt: head.twitter?.image_alt },
+							},
+							schema: { "@context": "https://schema.org", "@graph": [] },
+						}),
+					},
+				},
+			},
+		},
+	} as unknown as PublicApiClient
 }
 
 describe("createRootViewport", () => {
@@ -46,20 +70,20 @@ describe("createHomeMetadata", () => {
 		robots: {
 			index: "index",
 			follow: "follow",
-			maxSnippet: "max-snippet:-1",
-			maxImagePreview: "max-image-preview:large",
-			maxVideoPreview: "max-video-preview:-1",
+			max_snippet: "max-snippet:-1",
+			max_image_preview: "max-image-preview:large",
+			max_video_preview: "max-video-preview:-1",
 		},
 		og: {
 			locale: "en_US",
 			type: "website",
 			title: "Home",
 			url: "https://example.com/",
-			siteName: "Acme",
+			site_name: "Acme",
 			description: "Welcome",
 			image: null,
 		},
-		twitter: { card: "summary", title: "Home", site: null, creator: null, description: "Welcome", image: null, imageAlt: null },
+		twitter: { card: "summary", title: "Home", site: null, creator: null, description: "Welcome", image: null, image_alt: null },
 		article: null,
 	}
 

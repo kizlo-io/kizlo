@@ -1,68 +1,20 @@
 ---
-title: createKizloClient
-description: Create a typed client for calling your Kizlo procedures from the browser.
+title: createBrowserClient / createServerClient
+description: Compose direct WordPress clients from introspection and integrations.
 ---
 
-`createKizloClient` builds a typed client for your procedures. Each [procedure](/docs/reference/functions/create-procedure)
-becomes a callable method, dispatched by its `scope`: `api` procedures over REST, `remote` procedures over RPC.
-It is the browser counterpart to the server-to-server `client` returned by [`createKizlo`](/docs/reference/functions/create-kizlo).
-
-## Parameters
-
 ```ts
-createKizloClient(contract, options?)
+createBrowserClient({ browserIntrospection, url, integrations })
+createServerClient({ serverIntrospection, url, integrations })
+createServerClient({ serverIntrospection, credentials, siteSecret, integrations })
 ```
 
-### `contract`
+Use `kizlo/browser` only in the browser and `kizlo/server` for every server request, including SSR. The server map contains every route. Supply `credentials` to enable admin routes, or `url` when service credentials are unnecessary. One server client can use both service credentials and integrations that read the current visitor's JWT and cart cookie. Credentials are sent only to admin routes; public, authenticated, and custom routes use visitor authentication without falling back to admin access.
 
-The generated contract, the client's routing table. For each call, the client looks up the procedure in the
-contract and dispatches by its `scope`. `internal` procedures are omitted from the browser client.
+Both clients accept generic `adapters` for shared services and integrations for their own runtime; feature-specific options belong to those integrations. Pass the appropriate map from the shared generated `introspection.ts` through `browserIntrospection` or `serverIntrospection` in the options object. Generated maps carry a type-only role so TypeScript rejects swapped maps. An empty map is rejected with generation instructions.
 
-This argument is the routing table only. The client's *types* come from the registry your generated barrel
-augments, not from what you pass here, so nothing is asserted about the committed `contract.json`.
+Normal endpoint calls return `{ data, error, status, headers }`. The endpoint's `.call()` method returns successful data or throws the native error. Both accept the same input and cancellation options. See [Client](/docs/concepts/client) for complete examples.
 
-### `options.url`
+The server client also exports `handler(request): Promise<Response>`. Mount it with `toNextJsHandler`, `toAstroHandler`, or TanStack Start's `createApiHandlers` from the corresponding framework server entry. It automatically receives events from the configured integrations. Supply the shared WordPress `siteSecret` when integrations declare events or when exposing the handler. Browser clients have no handler. See [integration webhooks](/docs/concepts/integration#receive-signed-events).
 
-Base URL of your Kizlo server. Defaults to the current page origin (`window.location.origin`), which is correct when
-the client and server share an origin. Set it to call a server on a different origin.
-
-## Returns
-
-A typed client whose procedures come from `ActiveKizloClient`, your project's own tree resolved from the
-`KizloProcedureRegistry` that `kizlo generate` registers in the barrel. Each procedure is callable as `client.<path>(...)` and resolves to a
-`{ data, error, success }` result you branch on (check `error`, or the `success` discriminant). Append `.call(...)`
-for the throwing variant that returns the value directly.
-
-Because the type lives in the registry rather than in the value, `ActiveKizloClient` is importable from `kizlo`
-anywhere: a React context, a shared hook, a package that never receives the client itself.
-
-<Callout type="warn">
-  When nothing registers a barrel, `ActiveKizloClient` falls back to `any` and every call typechecks without
-  complaint. `kizlo init` writes the barrel, so a new project is registered from the start. What reaches the
-  fallback is a barrel from an earlier version of Kizlo, which registers nothing: run
-  [`kizlo generate`](/docs/concepts/cli#kizlo-generate) after upgrading, and commit the regenerated barrel.
-</Callout>
-
-```ts
-const { data, error } = await client.posts.list({ query: { perPage: 10 } })
-const post = await client.posts.get.call({ params: { identifier: "hello-world" } })
-```
-
-## Examples
-
-Build the client from the generated contract and export it:
-
-```ts title="src/lib/kizlo/client.ts"
-import { createKizloClient } from "kizlo"
-import { contract } from "./server/generated"
-
-export const client = createKizloClient(contract)
-```
-
-Point it at a server on a different origin:
-
-```ts title="src/lib/kizlo/client.ts"
-export const client = createKizloClient(contract, {
-  url: "https://api.example.com",
-})
-```
+See [integration context](/docs/reference/functions/create-integration#use-shared-context) for cookie, logger, and request services. Explicit client adapters override framework and feature integration defaults.

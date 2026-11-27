@@ -15,10 +15,11 @@ function stateWith(document: IntrospectionDocument = INTROSPECTION_FIXTURE): Mcp
 function captureFetch(body: unknown = { ok: true }, status = 200) {
 	const calls: { url: string; method: string; body?: string }[] = []
 	const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+		const request = input instanceof Request ? input : new Request(input, init)
 		calls.push({
-			url: String(input),
-			method: init?.method ?? "GET",
-			...(typeof init?.body === "string" ? { body: init.body } : {}),
+			url: request.url,
+			method: request.method,
+			...(request.body ? { body: await request.clone().text() } : {}),
 		})
 		return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
 	})
@@ -49,29 +50,29 @@ afterEach(() => {
 
 describe("searchRoutes", () => {
 	it("finds a route by its exact name, and says the name is why", () => {
-		const outcome = found(searchRoutes(stateWith(), { query: "postTypes.book.retrieve" }))
+		const outcome = found(searchRoutes(stateWith(), { query: "post_types.book.retrieve" }))
 
-		expect(outcome.routes[0]?.name).toBe("postTypes.book.retrieve")
-		expect(outcome.routes[0]?.evidence).toContainEqual({ field: "route", term: "postTypes.book.retrieve" })
+		expect(outcome.routes[0]?.name).toBe("post_types.book.retrieve")
+		expect(outcome.routes[0]?.evidence).toContainEqual({ field: "route", term: "post_types.book.retrieve" })
 	})
 
 	it("finds a route by its exact path", () => {
 		const outcome = found(searchRoutes(stateWith(), { query: "/shipping/zones/{zone_id}/locations" }))
 
-		expect(outcome.routes[0]?.name).toBe("shipping.zoneLocations.update")
+		expect(outcome.routes[0]?.name).toBe("shipping.zone_locations.update")
 		expect(outcome.routes[0]?.evidence).toContainEqual({ field: "path", term: "/shipping/zones/{zone_id}/locations" })
 	})
 
 	it("finds every route in a namespace named exactly", () => {
 		const outcome = found(searchRoutes(stateWith(), { query: "wc/v3" }))
 
-		expect(outcome.routes[0]?.name).toBe("shipping.zoneLocations.update")
+		expect(outcome.routes[0]?.name).toBe("shipping.zone_locations.update")
 		expect(outcome.routes[0]?.evidence).toContainEqual({ field: "namespace", term: "wc/v3" })
 	})
 
 	it("finds a route by a field in its request body", () => {
 		const match = found(searchRoutes(stateWith(), { query: "revision" })).routes.find(
-			(route) => route.name === "postTypes.book.restoreRevision",
+			(route) => route.name === "post_types.book.restore_revision",
 		)
 
 		expect(fieldsOf(match)).toContain("input.body.property")
@@ -86,7 +87,7 @@ describe("searchRoutes", () => {
 	})
 
 	it("finds a route by a declared error code", () => {
-		const match = found(searchRoutes(stateWith(), { query: "forbidden" })).routes.find((route) => route.name === "postTypes.book.list")
+		const match = found(searchRoutes(stateWith(), { query: "forbidden" })).routes.find((route) => route.name === "post_types.book.list")
 
 		expect(fieldsOf(match)).toContain("error")
 	})
@@ -94,7 +95,7 @@ describe("searchRoutes", () => {
 	it("finds a route by words in its summary", () => {
 		const outcome = found(searchRoutes(stateWith(), { query: "replace" }))
 
-		expect(outcome.routes[0]?.name).toBe("shipping.zoneLocations.update")
+		expect(outcome.routes[0]?.name).toBe("shipping.zone_locations.update")
 		expect(fieldsOf(outcome.routes[0])).toContain("description")
 	})
 
@@ -103,7 +104,7 @@ describe("searchRoutes", () => {
 
 		// `status` is a query parameter of the listing and a property of the book every route answers
 		// with. The route that takes it as an argument is the one an agent means.
-		expect(outcome.routes[0]?.name).toBe("postTypes.book.list")
+		expect(outcome.routes[0]?.name).toBe("post_types.book.list")
 		expect(fieldsOf(outcome.routes[0])).toContain("input.query.property")
 	})
 
@@ -119,11 +120,11 @@ describe("searchRoutes", () => {
 
 		expect(outcome.count).toBe(5)
 		expect(outcome.routes.map((route) => route.name)).toEqual([
-			"postTypes.book.create",
-			"postTypes.book.list",
-			"postTypes.book.restoreRevision",
-			"postTypes.book.retrieve",
-			"shipping.zoneLocations.update",
+			"post_types.book.create",
+			"post_types.book.list",
+			"post_types.book.restore_revision",
+			"post_types.book.retrieve",
+			"shipping.zone_locations.update",
 		])
 	})
 
@@ -133,8 +134,8 @@ describe("searchRoutes", () => {
 
 	it("filters by namespace, method, and read or write", () => {
 		expect(found(searchRoutes(stateWith(), { namespace: "kizlo/v1" })).count).toBe(4)
-		expect(names(searchRoutes(stateWith(), { method: "put" }))).toEqual(["shipping.zoneLocations.update"])
-		expect(names(searchRoutes(stateWith(), { access: "read" }))).toEqual(["postTypes.book.list", "postTypes.book.retrieve"])
+		expect(names(searchRoutes(stateWith(), { method: "put" }))).toEqual(["shipping.zone_locations.update"])
+		expect(names(searchRoutes(stateWith(), { access: "read" }))).toEqual(["post_types.book.list", "post_types.book.retrieve"])
 		expect(found(searchRoutes(stateWith(), { access: "write" })).count).toBe(3)
 	})
 
@@ -237,7 +238,7 @@ describe("searchRoutes", () => {
 
 	it("searches the document the holder carries now, not the one it started with", () => {
 		const state = stateWith()
-		expect(names(searchRoutes(state, {}))).not.toContain("postTypes.magazine.list")
+		expect(names(searchRoutes(state, {}))).not.toContain("post_types.magazine.list")
 
 		// What the watcher's poll does when WordPress has moved: replace the held document in place.
 		state.document = {
@@ -255,13 +256,13 @@ describe("searchRoutes", () => {
 			},
 		}
 
-		expect(names(searchRoutes(state, {}))).toContain("postTypes.magazine.list")
+		expect(names(searchRoutes(state, {}))).toContain("post_types.magazine.list")
 	})
 })
 
 describe("describeRoute", () => {
 	it("returns the route's argument schema with its path parameters named", () => {
-		const described = value(describeRoute(stateWith(), { route: "postTypes.book.retrieve" }))
+		const described = value(describeRoute(stateWith(), { route: "post_types.book.retrieve" }))
 		const input = described.input as Record<string, unknown>
 
 		expect(described).toMatchObject({ method: "GET", path: "/post-types/book/{identifier}", pathParameters: ["identifier"] })
@@ -272,7 +273,7 @@ describe("describeRoute", () => {
 	})
 
 	it("resolves the schemas an input extends", () => {
-		const input = value(describeRoute(stateWith(), { route: "postTypes.book.create" })).input as Record<string, unknown>
+		const input = value(describeRoute(stateWith(), { route: "post_types.book.create" })).input as Record<string, unknown>
 		const body = (input.properties as Record<string, { properties?: Record<string, unknown>; required?: string[] }>).body
 
 		expect(Object.keys(body?.properties ?? {})).toEqual(["title"])
@@ -280,7 +281,7 @@ describe("describeRoute", () => {
 	})
 
 	it("returns a response schema for each status, with its content type and headers", () => {
-		const responses = value(describeRoute(stateWith(), { route: "postTypes.book.list" })).responses as Record<
+		const responses = value(describeRoute(stateWith(), { route: "post_types.book.list" })).responses as Record<
 			string,
 			Record<string, unknown>
 		>
@@ -299,23 +300,23 @@ describe("describeRoute", () => {
 	})
 
 	it("returns the error codes the route declares, and nothing it does not", () => {
-		const described = value(describeRoute(stateWith(), { route: "shipping.zoneLocations.update" }))
+		const described = value(describeRoute(stateWith(), { route: "shipping.zone_locations.update" }))
 
 		expect(described.errors).toEqual(["woocommerce_rest_shipping_zone_invalid"])
 	})
 
 	it("keeps the summary, description, and path parameters the document carries", () => {
-		const described = value(describeRoute(stateWith(), { route: "postTypes.book.restoreRevision" }))
+		const described = value(describeRoute(stateWith(), { route: "post_types.book.restore_revision" }))
 
 		expect(described).toMatchObject({
 			summary: "Restore a book to one of its revisions",
 			pathParameters: ["identifier"],
 		})
-		expect(value(describeRoute(stateWith(), { route: "postTypes.book.retrieve" })).description).toBe("Retrieve one book.")
+		expect(value(describeRoute(stateWith(), { route: "post_types.book.retrieve" })).description).toBe("Retrieve one book.")
 	})
 
 	it("points an unknown route at the search tool", () => {
-		const result = describeRoute(stateWith(), { route: "postTypes.book.destroy" })
+		const result = describeRoute(stateWith(), { route: "post_types.book.destroy" })
 
 		expect(result.ok).toBe(false)
 		if (!result.ok) expect(result.error.message).toContain("kizlo_search_routes")
@@ -327,7 +328,7 @@ describe("callRoute", () => {
 		const calls = captureFetch({ id: 7 })
 
 		const result = await callRoute(stateWith(), {
-			route: "postTypes.book.retrieve",
+			route: "post_types.book.retrieve",
 			input: { params: { identifier: "my-book" }, query: { context: "edit" } },
 		})
 
@@ -339,7 +340,7 @@ describe("callRoute", () => {
 	it("reports a path parameter it cannot interpolate as a request failure, without sending anything", async () => {
 		const calls = captureFetch()
 
-		const result = await callRoute(stateWith(), { route: "postTypes.book.retrieve", input: {} })
+		const result = await callRoute(stateWith(), { route: "post_types.book.retrieve", input: {} })
 
 		expect(result.ok).toBe(false)
 		if (!result.ok) {
@@ -352,7 +353,7 @@ describe("callRoute", () => {
 	it("sends a non-GET route as the body its content type declares", async () => {
 		const calls = captureFetch({ id: 12 }, 201)
 
-		const result = await callRoute(stateWith(), { route: "postTypes.book.create", input: { body: { title: "New" } } })
+		const result = await callRoute(stateWith(), { route: "post_types.book.create", input: { body: { title: "New" } } })
 
 		expect(result).toEqual({ ok: true, value: { status: 201, data: { id: 12 } } })
 		expect(calls[0]?.method).toBe("POST")
@@ -362,13 +363,13 @@ describe("callRoute", () => {
 	it("keeps what WordPress refused, its data included, alongside the route it was asked of", async () => {
 		captureFetch({ code: "rest_not_found", message: "No book.", data: { status: 404, params: { identifier: "gone" } } }, 404)
 
-		const result = await callRoute(stateWith(), { route: "postTypes.book.retrieve", input: { params: { identifier: "gone" } } })
+		const result = await callRoute(stateWith(), { route: "post_types.book.retrieve", input: { params: { identifier: "gone" } } })
 
 		expect(result.ok).toBe(false)
 		if (!result.ok && result.error.kind === "response") {
 			expect(result.error).toMatchObject({
 				kind: "response",
-				route: "postTypes.book.retrieve",
+				route: "post_types.book.retrieve",
 				method: "GET",
 				path: "/post-types/book/{identifier}",
 				status: 404,
@@ -388,7 +389,7 @@ describe("callRoute", () => {
 	it("keeps the refusal readable after it is serialized to the client", async () => {
 		captureFetch({ code: "rest_invalid_param", message: "Invalid parameter(s): status", data: { status: 400 } }, 400)
 
-		const result = await callRoute(stateWith(), { route: "postTypes.book.list", input: { query: { status: "nope" } } })
+		const result = await callRoute(stateWith(), { route: "post_types.book.list", input: { query: { status: "nope" } } })
 
 		expect(result.ok).toBe(false)
 		if (result.ok) throw new Error("expected a failure")
@@ -399,7 +400,7 @@ describe("callRoute", () => {
 	})
 
 	it("refuses to call anything without a connection", async () => {
-		const result = await callRoute({ document: INTROSPECTION_FIXTURE }, { route: "postTypes.book.list" })
+		const result = await callRoute({ document: INTROSPECTION_FIXTURE }, { route: "post_types.book.list" })
 
 		expect(result.ok).toBe(false)
 		if (!result.ok) {
@@ -412,12 +413,12 @@ describe("callRoute", () => {
 		const calls = captureFetch()
 		const state = stateWith()
 
-		await callRoute(state, { route: "postTypes.book.list" })
+		await callRoute(state, { route: "post_types.book.list" })
 		expect(calls[0]?.url).toContain("https://wp.example/")
 
 		// What a `.env` change does: the watcher restarts and writes the new connection into the holder.
 		state.credentials = { url: "https://moved.example", username: "admin", password: "other" }
-		await callRoute(state, { route: "postTypes.book.list" })
+		await callRoute(state, { route: "post_types.book.list" })
 
 		expect(calls[1]?.url).toContain("https://moved.example/")
 	})

@@ -4,9 +4,11 @@ packages:
   - tooling/*
   - plugins/*
   - templates/*
+  - playgrounds/*
 
 allowBuilds:
   '@parcel/watcher': true
+  browser-tabs-lock: false
   core-js: true
   core-js-pure: true
   esbuild: true

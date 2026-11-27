@@ -1,0 +1,22 @@
+{
+	"extends": "@tooling/typescript/build.json",
+	"compilerOptions": {
+		"jsx": "react-jsx",
+		"paths": {
+			"kizlo": ["../../packages/kizlo/src/index.ts"],
+			"kizlo/browser": ["../../packages/kizlo/src/browser.ts"],
+			"kizlo/server": ["../../packages/kizlo/src/server.ts"],
+			"kizlo/test": ["../../packages/kizlo/src/test/index.ts"],
+			"kizlo/tanstack-start/react/server": ["../../packages/kizlo/src/integrations/tanstack-start/react/server.ts"],
+			"kizlo/tanstack-start/server": ["../../packages/kizlo/src/integrations/tanstack-start/server.ts"],
+			"@kizlo/woocommerce": ["../../packages/woocommerce/src/index.ts"],
+			"@kizlo/woocommerce/browser": ["../../packages/woocommerce/src/browser.ts"],
+			"@kizlo/woocommerce/server": ["../../packages/woocommerce/src/server.ts"],
+			"@kizlo/clerk/browser": ["../../packages/clerk/src/browser.ts"],
+			"@kizlo/clerk/server": ["../../packages/clerk/src/server.ts"],
+			"@kizlo/shared": ["../../packages/shared/src/index.ts"]
+		}
+	},
+	"include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts"],
+	"exclude": ["node_modules", "dist", ".output", ".tanstack"]
+}
