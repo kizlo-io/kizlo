@@ -8,7 +8,11 @@ import { INTROSPECTION_FIXTURE } from "./introspection.fixture"
 import { WordPressTransport } from "./transport"
 
 /** Enough of `kizlo` to compile generated output against, without building the package. */
-const KIZLO_MODULE = `declare module "kizlo" {
+const KIZLO_MODULE = `declare module "kizlo/browser" { export * from "kizlo" }
+declare module "kizlo/server" {
+ export function createServerClient<T extends object>(options: { serverIntrospection: T; credentials: { url: string; username: string; password: string } }): import("kizlo").WP_Client<T>
+}
+declare module "kizlo" {
 	export interface WordPressTransportOptions { credentials: { url: string; username: string; password: string } }
 	export class WordPressTransport {
 		constructor(options: WordPressTransportOptions)
@@ -24,14 +28,16 @@ const KIZLO_MODULE = `declare module "kizlo" {
 	export interface WP_Endpoint<TInput, TResult> { namespace: string; path: string; method: string; pathParameters: string[]; responseContentTypes: Record<string, string | undefined>; dataResponseStatuses?: string[]; readonly input?: TInput; readonly result?: TResult }
 	export type WP_CallOptions = { signal?: AbortSignal }
 	export type WP_CallArguments<I> = Record<string, never> extends I ? [input?: I, options?: WP_CallOptions] : [input: I, options?: WP_CallOptions]
+	export type WP_Introspection<T extends object, A extends "browser" | "server"> = T
 	export type WP_Client<T> = { [K in keyof T]: T[K] extends WP_Endpoint<infer I, infer R> ? (...args: WP_CallArguments<I>) => Promise<R> : WP_Client<T[K]> }
 	export function wpEndpoint<TInput, TResult>(definition: unknown): WP_Endpoint<TInput, TResult>
-	export function createKizlo(options: { integrations: readonly unknown[]; introspection: object }): { readonly wordpress: ActiveWordPressClient }
+	export interface WP_Event<T extends string, D> { type: T; data: Record<string, unknown>; readonly payload?: D }
+	export interface WordPressEventRegistry {}
 	export interface WordPressClientRegistry {}
 	export interface WordPressEndpointRegistry {}
 	export interface WordPressCustomFieldsRegistry {}
 	export interface WordPressSchemaRegistry {}
-	export type ActiveWordPressClient = WordPressClientRegistry extends { introspection: infer O } ? (O extends object ? WP_Client<O> & WordPressTransport : WordPressTransport) : WordPressTransport
+	export type ActiveWordPressClient = WordPressClientRegistry extends { object: infer O } ? (O extends object ? WP_Client<O> & WordPressTransport : WordPressTransport) : WordPressTransport
 	export type WP_EndpointPath = Extract<keyof WordPressEndpointRegistry, string>
 	type RegisteredEndpoint<P extends WP_EndpointPath> = WordPressEndpointRegistry[P]
 	export type WP_EndpointInput<P extends WP_EndpointPath> = RegisteredEndpoint<P> extends WP_Endpoint<infer I, any> ? I : never
@@ -40,33 +46,30 @@ const KIZLO_MODULE = `declare module "kizlo" {
 	export type WP_EndpointError<P extends WP_EndpointPath> = Exclude<WP_EndpointResult<P>["error"], null>
 	export type WP_CustomFieldsPath = Extract<keyof WordPressCustomFieldsRegistry, string>
 	export type WP_CustomFields<P extends WP_CustomFieldsPath> = WordPressCustomFieldsRegistry[P]
-	export function createProcedure(options: unknown, handler: (options: { context: { wordpress: ActiveWordPressClient } }) => unknown): unknown
 }
 `
 
 /** Calls every flavour of generated output has to accept, and the mistakes all of them must reject. */
-const CLIENT_CALLS = `wordpress.postTypes.book.list({ query: { page: 1, status: "draft" } })
-	wordpress.postTypes.book.list()
-	wordpress.postTypes.book.retrieve({ params: { identifier: "dune" } })
-	wordpress.postTypes.book.create({ body: { title: "Dune" } })
-	wordpress.shipping.zoneLocations.update({ params: { zone_id: 1 }, body: [{ code: "US", type: "country" }] })
-	wordpress.postTypes.book.restoreRevision({ params: { identifier: "dune" }, query: { context: "edit" }, body: { revision: 3 } })
+const CLIENT_CALLS = `wordpress.post_types.book.list({ query: { page: 1, status: "draft" } })
+	wordpress.post_types.book.list()
+	wordpress.post_types.book.retrieve({ params: { identifier: "dune" } })
+	wordpress.post_types.book.create({ body: { title: "Dune" } })
+	wordpress.shipping.zone_locations.update({ params: { zone_id: 1 }, body: [{ code: "US", type: "country" }] })
+	wordpress.post_types.book.restore_revision({ params: { identifier: "dune" }, query: { context: "edit" }, body: { revision: 3 } })
 	// @ts-expect-error unknown API ID
-	wordpress.postTypes.album.list({})
+	wordpress.post_types.album.list({})
 	// @ts-expect-error unknown endpoint
-	wordpress.postTypes.book.archive({})
+	wordpress.post_types.book.archive({})
 	// @ts-expect-error unknown input field
-	wordpress.postTypes.book.list({ query: { unknown: true } })
+	wordpress.post_types.book.list({ query: { unknown: true } })
 	// @ts-expect-error invalid enum value
-	wordpress.postTypes.book.list({ query: { status: "private" } })
+	wordpress.post_types.book.list({ query: { status: "private" } })
 	// @ts-expect-error invalid path value type
-	wordpress.postTypes.book.retrieve({ params: { identifier: 42 } })
+	wordpress.post_types.book.retrieve({ params: { identifier: 42 } })
 	// @ts-expect-error a query field passed where the part it belongs to is named
-	wordpress.postTypes.book.list({ page: 1 })
+	wordpress.post_types.book.list({ page: 1 })
 	// @ts-expect-error an object body where the route declares an array
-	wordpress.shipping.zoneLocations.update({ params: { zone_id: 1 }, body: { code: "US" } })
-	// Resolved through the registry augmentation, wherever the generated output carries it.
-	createProcedure({}, ({ context }) => context.wordpress.postTypes.book.list({ query: { page: 1 } }))
+	wordpress.shipping.zone_locations.update({ params: { zone_id: 1 }, body: { code: "US" } })
 `
 
 function compile(files: Record<string, string>): string[] {
@@ -108,11 +111,11 @@ describe("generateWordPressClient", () => {
 		expect(first).toContain("export interface WP_PostTypesBookCreateInput")
 		expect(first).toContain("export type WP_PostTypesBookCreateEndpointInput = {\n\tbody: WP_PostTypesBookCreateInput\n}")
 		expect(first).not.toContain("A shared entity.\nexport type WP_AcmeEntity")
-		expect(first).toContain("export const introspection = {")
-		expect(first).toContain("\tpostTypes: {")
+		expect(first).toContain("const serverEndpoints = {")
+		expect(first).toContain("\tpost_types: {")
 		expect(first).toContain("book: {")
-		expect(first).toContain('"postTypes.book.retrieve": WP_Endpoint<WP_PostTypesBookRetrieveEndpointInput,')
-		expect(first).toContain('"postTypes.book": WP_PostTypesBookItem["kizlo"]["custom"]')
+		expect(first).toContain('"post_types.book.retrieve": WP_Endpoint<WP_PostTypesBookRetrieveEndpointInput,')
+		expect(first).toContain('"post_types.book": WP_PostTypesBookItem["kizlo"]["custom"]')
 		expect(first).toContain('"taxonomies.genre": WP_TaxonomiesGenreItem["kizlo"]["custom"]')
 	})
 
@@ -169,20 +172,20 @@ describe("generateWordPressClient", () => {
 
 		const client = generateWordPressClient(document)
 
-		expect(client).toContain('"postTypes.book": WP_PostTypesBookItem["kizlo"]["custom"]')
-		expect(client).not.toContain('"postTypes.gadget"')
+		expect(client).toContain('"post_types.book": WP_PostTypesBookItem["kizlo"]["custom"]')
+		expect(client).not.toContain('"post_types.gadget"')
 	})
 
 	test("emits one shape for every target: the endpoint tree, registered and bindable", () => {
 		const client = generateWordPressClient(INTROSPECTION_FIXTURE)
 
-		expect(client).toContain("export const introspection = {")
-		expect(client).toContain("export type WordPressClient = WP_Client<typeof introspection>")
+		expect(client).toContain("const serverEndpoints = {")
+		expect(client).toContain("export type WordPressClient = WP_Client<typeof serverIntrospection>")
 		expect(client).not.toContain("export class WordPressClient")
 		expect(client).toContain(`declare module "kizlo"`)
-		expect(client).toContain("introspection: typeof introspection")
+		expect(client).toContain("object: typeof serverIntrospection")
 		expect(client).toContain("export interface WP_AcmeBook extends WP_AcmeEntity")
-		expect(client).toContain(`import { type WP_Client, type WP_Endpoint, type WP_Failure, type WP_Success, wpEndpoint } from "kizlo"`)
+		expect(client).toContain(`import type { WP_Client, WP_Endpoint, WP_Failure, WP_Introspection, WP_Success } from "kizlo"`)
 	})
 
 	test("registers exact raw endpoint and canonical custom-field mappings", () => {
@@ -200,17 +203,17 @@ describe("generateWordPressClient", () => {
 					WP_EndpointPath,
 					WP_EndpointResult,
 				} from "kizlo"
-				const path: WP_EndpointPath = "postTypes.book.retrieve"
+				const path: WP_EndpointPath = "post_types.book.retrieve"
 				const input: WP_EndpointInput<typeof path> = { params: { identifier: "dune" } }
 				const data: WP_EndpointData<typeof path> = { id: 1, status: "publish" }
 				declare const error: WP_EndpointError<typeof path>
 				declare const result: WP_EndpointResult<typeof path>
-				const isbn: string = (null as unknown as WP_CustomFields<"postTypes.book">).isbn
+				const isbn: string = (null as unknown as WP_CustomFields<"post_types.book">).isbn
 				const shelf: number = (null as unknown as WP_CustomFields<"taxonomies.genre">).shelf
 				// @ts-expect-error public procedure names are not raw WordPress operations
 				type Fake = WP_EndpointData<"woocommerce.products.get">
 				// @ts-expect-error invalid raw endpoint path
-				type Missing = WP_EndpointInput<"postTypes.book.missing">
+				type Missing = WP_EndpointInput<"post_types.book.missing">
 				export { data, error, input, isbn, path, result, shelf }
 				export type { Fake, Missing }`,
 			}),
@@ -239,7 +242,7 @@ describe("generateWordPressClient", () => {
 			apis: {},
 		})
 
-		expect(client).toContain(`import { type WP_Client } from "kizlo"`)
+		expect(client).toContain(`import type { WP_Client, WP_Introspection } from "kizlo"`)
 		expect(client).not.toMatch(/^import .*wpEndpoint/m)
 	})
 
@@ -247,10 +250,12 @@ describe("generateWordPressClient", () => {
 		const client = generateWordPressClient(INTROSPECTION_FIXTURE)
 
 		expect(client).toContain(
-			`retrieve: wpEndpoint<WP_PostTypesBookRetrieveEndpointInput, WP_PostTypesBookRetrieveEndpointResult>({ namespace: "kizlo/v1", path: "/post-types/book/{identifier}", method: "GET", pathParameters: ["identifier"], responseContentTypes: { "200": "application/json", "404": "application/json" } }),`,
+			`retrieve: /* @__PURE__ */ wpEndpoint<WP_PostTypesBookRetrieveEndpointInput, WP_PostTypesBookRetrieveEndpointResult>({ namespace: "kizlo/v1", access: "admin", path: "/post-types/book/{identifier}", method: "GET", pathParameters: ["identifier"], responseContentTypes: { "200": "application/json", "404": "application/json" } }),`,
 		)
 		// Endpoint docs reach the shape every target compiles against, not just the types around it.
-		expect(client).toMatch(/\/\*\*\n(?:\s+\* .*\n)+\s+\*\/\n\s+retrieve: wpEndpoint<WP_PostTypesBookRetrieveEndpointInput,/)
+		expect(client).toMatch(
+			/\/\*\*\n(?:\s+\* .*\n)+\s+\*\/\n\s+retrieve: \/\* @__PURE__ \*\/ wpEndpoint<WP_PostTypesBookRetrieveEndpointInput,/,
+		)
 	})
 
 	test("collapses failing statuses into one member and keeps a member per success status", () => {
@@ -293,7 +298,7 @@ describe("generateWordPressClient", () => {
 				"wordpress.ts": client,
 				"usage.ts": `import type { WordPressClient } from "./wordpress"
 				declare const wordpress: WordPressClient
-				wordpress.postTypes.book.list().then((response) => {
+				wordpress.post_types.book.list().then((response) => {
 					const total: string | null = response.headers.get("x-wp-total")
 					if (response.error === null) {
 						const requiredTotal: string = response.headers.get("x-wp-total")
@@ -330,7 +335,7 @@ describe("generateWordPressClient", () => {
 				"wordpress.ts": client,
 				"usage.ts": `import type { WordPressClient } from "./wordpress"
 				declare const wordpress: WordPressClient
-				wordpress.postTypes.book.retrieve({ params: { identifier: "dune" } }).then((response) => {
+				wordpress.post_types.book.retrieve({ params: { identifier: "dune" } }).then((response) => {
 					const retryAfterBeforeNarrowing: string | null = response.headers.get("retry-after")
 					if (response.status === 401) {
 						const retryAfter: string = response.headers.get("retry-after")
@@ -353,9 +358,9 @@ describe("generateWordPressClient", () => {
 				"kizlo.d.ts": KIZLO_MODULE,
 				"wordpress.ts": client,
 				// The tree an app runs on is the whole description, so calls are checked against it once bound.
-				"usage.ts": `import { createProcedure, createKizlo } from "kizlo"
-				import { introspection } from "./wordpress"
-				const { wordpress } = createKizlo({ integrations: [], introspection })
+				"usage.ts": `import { createServerClient } from "kizlo/server"
+				import { serverIntrospection as introspection } from "./wordpress"
+				const wordpress = createServerClient({ serverIntrospection: introspection, credentials: { url: "https://wp.example", username: "a", password: "b" } })
 				${CLIENT_CALLS}`,
 			}),
 		).toEqual([])
@@ -368,7 +373,7 @@ describe("generateWordPressClient", () => {
 			compile({
 				"kizlo.d.ts": KIZLO_MODULE,
 				"wordpress.ts": client,
-				"usage.ts": `import { createProcedure } from "kizlo"
+				"usage.ts": `import type { WP_Client, WP_Introspection } from "kizlo"
 				import type { WordPressClient } from "./wordpress"
 				declare const wordpress: WordPressClient
 				${CLIENT_CALLS}`,
@@ -376,20 +381,20 @@ describe("generateWordPressClient", () => {
 		).toEqual([])
 	})
 
-	test("camelizes an operation name, so one call expression reads one way throughout", () => {
+	test("preserves snake_case operation names throughout the generated API", () => {
 		const client = generateWordPressClient(INTROSPECTION_FIXTURE)
 
-		expect(client).toContain("restoreRevision: wpEndpoint<WP_PostTypesBookRestoreRevisionEndpointInput,")
-		expect(client).not.toContain("restore_revision")
+		expect(client).toContain("restore_revision: /* @__PURE__ */ wpEndpoint<WP_PostTypesBookRestoreRevisionEndpointInput,")
+		expect(client).not.toContain("restoreRevision:")
 		expect(
 			compile({
 				"kizlo.d.ts": KIZLO_MODULE,
 				"wordpress.ts": client,
 				"usage.ts": `import type { WordPressClient } from "./wordpress"
 				declare const wordpress: WordPressClient
-				wordpress.postTypes.book.restoreRevision({ params: { identifier: "dune" }, body: { revision: 3 } })
-				// @ts-expect-error the name as declared is not the name the client publishes
-				wordpress.postTypes.book.restore_revision({ params: { identifier: "dune" }, body: { revision: 3 } })`,
+				wordpress.post_types.book.restore_revision({ params: { identifier: "dune" }, body: { revision: 3 } })
+				// @ts-expect-error camelCase aliases are not generated
+				wordpress.post_types.book.restoreRevision({ params: { identifier: "dune" }, body: { revision: 3 } })`,
 			}),
 		).toEqual([])
 	})
@@ -407,30 +412,29 @@ describe("generateWordPressClient", () => {
 		).toThrow(/TypeScript name WP_AcmeFooBar/)
 	})
 
-	test.each(Object.getOwnPropertyNames(WordPressTransport.prototype).filter((name) => name !== "constructor"))(
-		"fails clearly when a namespace would shadow the transport method %s",
-		(method) => {
-			expect(() =>
-				generateWordPressClient({
-					...INTROSPECTION_FIXTURE,
-					apis: { ...INTROSPECTION_FIXTURE.apis, [method]: INTROSPECTION_FIXTURE.apis["post-types.book"] as never },
-				}),
-			).toThrow(`namespace ${method} would shadow the transport method`)
-		},
-	)
+	test.each(
+		Object.getOwnPropertyNames(WordPressTransport.prototype).filter((name) => name !== "constructor" && name === name.toLowerCase()),
+	)("fails clearly when a namespace would shadow the transport method %s", (method) => {
+		expect(() =>
+			generateWordPressClient({
+				...INTROSPECTION_FIXTURE,
+				apis: { ...INTROSPECTION_FIXTURE.apis, [method]: INTROSPECTION_FIXTURE.apis["post-types.book"] as never },
+			}),
+		).toThrow(`namespace ${method} would shadow the transport method`)
+	})
 
 	test("derives the guard when the transport gains a public method", () => {
-		Object.defineProperty(WordPressTransport.prototype, "futureMethod", { configurable: true, value() {} })
+		Object.defineProperty(WordPressTransport.prototype, "future_method", { configurable: true, value() {} })
 
 		try {
 			expect(() =>
 				generateWordPressClient({
 					...INTROSPECTION_FIXTURE,
-					apis: { ...INTROSPECTION_FIXTURE.apis, futureMethod: INTROSPECTION_FIXTURE.apis["post-types.book"] as never },
+					apis: { ...INTROSPECTION_FIXTURE.apis, future_method: INTROSPECTION_FIXTURE.apis["post-types.book"] as never },
 				}),
-			).toThrow(/namespace futureMethod would shadow the transport method/)
+			).toThrow(/namespace future_method would shadow the transport method/)
 		} finally {
-			Reflect.deleteProperty(WordPressTransport.prototype, "futureMethod")
+			Reflect.deleteProperty(WordPressTransport.prototype, "future_method")
 		}
 	})
 
@@ -442,7 +446,7 @@ describe("generateWordPressClient", () => {
 		operations.restoreRevision = operations.restore_revision
 
 		expect(() => generateWordPressClient(document)).toThrow(
-			/client member postTypes\.book\.restoreRevision is already claimed by operation/,
+			/client member post_types\.book\.restore_revision is already claimed by operation/,
 		)
 	})
 
@@ -457,7 +461,7 @@ describe("generateWordPressClient", () => {
 		}
 
 		expect(() => generateWordPressClient(document)).toThrow(
-			/Cannot generate post-types\.book\.restore_revision: client member postTypes\.book\.restoreRevision is already claimed by a namespace/,
+			/Cannot generate post-types\.book\.restore_revision: client member post_types\.book\.restore_revision is already claimed by a namespace/,
 		)
 	})
 
@@ -562,4 +566,43 @@ describe("generateWordPressClient", () => {
 			}),
 		).toEqual([])
 	})
+})
+
+test("event introspection generates shared payload types and runtime descriptors", () => {
+	const source = generateWordPressClient({
+		...INTROSPECTION_FIXTURE,
+		events: {
+			"inventory.changed": {
+				data: {
+					type: "object",
+					$extends: "acme.entity",
+					properties: {
+						quantity: { type: "integer", required: true },
+						ids: { type: "array", items: { type: "integer" }, uniqueItems: true },
+					},
+				},
+			},
+			"settings.changed": { data: { type: "null" } },
+		},
+	})
+	expect(source).toContain("export const eventIntrospection")
+	expect(source).toContain('"inventory.changed": { type: "inventory.changed"')
+	expect(source).toContain('"uniqueItems":true')
+	expect(source).toContain("interface WordPressEventRegistry")
+	expect(
+		compile({
+			"kizlo.d.ts": KIZLO_MODULE,
+			"wordpress.ts": source,
+			"usage.ts": `import { eventIntrospection } from "./wordpress"
+        type Inventory = NonNullable<typeof eventIntrospection["inventory.changed"]["payload"]>
+        const value: Inventory = { id: 1, quantity: 8 }
+        // @ts-expect-error quantity is required
+        const missing: Inventory = { id: 1 }
+        // @ts-expect-error integer data is not a string
+        const wrong: Inventory = { id: "1", quantity: 8 }
+        type Setting = typeof eventIntrospection["settings.changed"]["payload"]
+        const empty: Setting = null
+        export { value, missing, wrong, empty }`,
+		}),
+	).toEqual([])
 })

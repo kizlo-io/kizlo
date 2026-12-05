@@ -56,9 +56,9 @@ export function resolvePageHead(head: SeoHead, jsonLd?: string | null): RouteHea
 			content: [
 				head.robots.index,
 				head.robots.follow,
-				head.robots.maxSnippet,
-				head.robots.maxImagePreview,
-				head.robots.maxVideoPreview,
+				head.robots.max_snippet,
+				head.robots.max_image_preview,
+				head.robots.max_video_preview,
 			].join(", "),
 		},
 	]
@@ -69,7 +69,7 @@ export function resolvePageHead(head: SeoHead, jsonLd?: string | null): RouteHea
 	meta.push({ property: "og:title", content: head.og.title })
 	if (head.og.description) meta.push({ property: "og:description", content: head.og.description })
 	meta.push({ property: "og:url", content: head.og.url })
-	meta.push({ property: "og:site_name", content: head.og.siteName })
+	meta.push({ property: "og:site_name", content: head.og.site_name })
 	meta.push({ property: "og:locale", content: head.og.locale })
 	if (head.og.image) {
 		meta.push({ property: "og:image", content: head.og.image.url })
@@ -84,7 +84,7 @@ export function resolvePageHead(head: SeoHead, jsonLd?: string | null): RouteHea
 	if (head.twitter.site) meta.push({ name: "twitter:site", content: head.twitter.site })
 	if (head.twitter.creator) meta.push({ name: "twitter:creator", content: head.twitter.creator })
 	if (head.twitter.image) meta.push({ name: "twitter:image", content: head.twitter.image })
-	if (head.twitter.imageAlt) meta.push({ name: "twitter:image:alt", content: head.twitter.imageAlt })
+	if (head.twitter.image_alt) meta.push({ name: "twitter:image:alt", content: head.twitter.image_alt })
 
 	const links: LinkDescriptor[] = [{ rel: "canonical", href: head.canonical }]
 

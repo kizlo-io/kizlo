@@ -1,5 +1,5 @@
-import { type DevPluginSource, defineFixture, kizloRelease, type SeedContext, type SettleContext } from "kizlo/test"
-import { WC_CORE_BASE, WC_STORE_BASE } from "../constants"
+import { type DevPluginSource, defineFixture, kizloRelease, type SeedContext, type SettleContext, wpCli } from "kizlo/test"
+import { WC_CORE_BASE } from "../constants"
 import type { WC_Product, WC_ProductCreateInput } from "../product/types.wc"
 
 type SeedProduct = Pick<WC_ProductCreateInput, "slug" | "name" | "regular_price"> &
@@ -34,12 +34,12 @@ async function upsertProduct(service: SeedContext["service"], product: SeedProdu
 	return created.data.id
 }
 
-async function upsertVariableProduct(service: SeedContext["service"]): Promise<{ productId: number; variationId: number }> {
+async function upsertVariableProduct(service: SeedContext["service"]): Promise<{ product_id: number; variation_id: number }> {
 	const slug = "test-product-variable"
 	const existing = await service.get<WC_Product[]>(`${WC_CORE_BASE}/products`, { searchParams: { slug } })
-	let productId = existing.data?.[0]?.id
+	let product_id = existing.data?.[0]?.id
 
-	if (!productId) {
+	if (!product_id) {
 		const created = await service.post<WC_Product>(`${WC_CORE_BASE}/products`, {
 			body: {
 				name: "Test Product Variable",
@@ -50,16 +50,16 @@ async function upsertVariableProduct(service: SeedContext["service"]): Promise<{
 			},
 		})
 		if (created.error) throw created.error
-		productId = created.data.id
+		product_id = created.data.id
 	}
 
-	const variations = await service.get<Array<{ id: number; sku: string }>>(`${WC_CORE_BASE}/products/${productId}/variations`, {
+	const variations = await service.get<Array<{ id: number; sku: string }>>(`${WC_CORE_BASE}/products/${product_id}/variations`, {
 		searchParams: { per_page: 100 },
 	})
 	const existingVariation = variations.data?.find((variation) => variation.sku === "TEST-VARIATION-LARGE")
-	if (existingVariation) return { productId, variationId: existingVariation.id }
+	if (existingVariation) return { product_id, variation_id: existingVariation.id }
 
-	const createdVariation = await service.post<{ id: number }>(`${WC_CORE_BASE}/products/${productId}/variations`, {
+	const createdVariation = await service.post<{ id: number }>(`${WC_CORE_BASE}/products/${product_id}/variations`, {
 		body: {
 			regular_price: "15",
 			sku: "TEST-VARIATION-LARGE",
@@ -68,7 +68,7 @@ async function upsertVariableProduct(service: SeedContext["service"]): Promise<{
 		},
 	})
 	if (createdVariation.error) throw createdVariation.error
-	return { productId, variationId: createdVariation.data.id }
+	return { product_id, variation_id: createdVariation.data.id }
 }
 
 async function upsertCoupon(service: SeedContext["service"], coupon: (typeof COUPONS)[number]): Promise<void> {
@@ -92,19 +92,19 @@ async function upsertProductCategory(service: SeedContext["service"]): Promise<n
 	return created.data.id
 }
 
-async function linkProductCategory(service: SeedContext["service"], productId: number): Promise<void> {
+async function linkProductCategory(service: SeedContext["service"], product_id: number): Promise<void> {
 	const categoryId = await upsertProductCategory(service)
-	const updated = await service.put(`${WC_CORE_BASE}/products/${productId}`, {
+	const updated = await service.put(`${WC_CORE_BASE}/products/${product_id}`, {
 		body: { categories: [{ id: categoryId }] },
 	})
 	if (updated.error) throw updated.error
 }
 
 async function linkRecommendations(service: SeedContext["service"], productIds: number[]): Promise<void> {
-	const [productId, upsellId, crossSellId] = productIds
-	if (!productId || !upsellId || !crossSellId) return
+	const [product_id, upsellId, crossSellId] = productIds
+	if (!product_id || !upsellId || !crossSellId) return
 
-	const updated = await service.put(`${WC_CORE_BASE}/products/${productId}`, {
+	const updated = await service.put(`${WC_CORE_BASE}/products/${product_id}`, {
 		body: { upsell_ids: [upsellId], cross_sell_ids: [crossSellId] },
 	})
 	if (updated.error) throw updated.error
@@ -189,12 +189,12 @@ export function woocommerce(opts: { plugins?: DevPluginSource[] } = {}) {
 			await settleActionScheduler(wpEval)
 		},
 		async seed({ service }) {
-			let productId = 0
+			let product_id = 0
 			const productIds: number[] = []
 			for (const product of PRODUCTS) {
 				const id = await upsertProduct(service, product)
 				productIds.push(id)
-				if (!productId) productId = id
+				if (!product_id) product_id = id
 			}
 			if (productIds[0]) await linkProductCategory(service, productIds[0])
 			await linkRecommendations(service, productIds)
@@ -202,30 +202,27 @@ export function woocommerce(opts: { plugins?: DevPluginSource[] } = {}) {
 			for (const coupon of COUPONS) await upsertCoupon(service, coupon)
 			await enableBankTransfer(service)
 			await enableFlatRate(service)
-			return { productId }
+			return { product_id }
 		},
 		async cleanup({ service, userId }) {
 			await deleteAllOrdersFor(service, userId)
-			await resetCart(service, userId)
+			await resetCart(userId)
 		},
 	})
 }
 
-async function deleteAllOrdersFor(service: SeedContext["service"], customerId: number): Promise<void> {
+async function deleteAllOrdersFor(service: SeedContext["service"], customer_id: number): Promise<void> {
 	const orders = await service.get<Array<{ id: number }>>(`${WC_CORE_BASE}/orders`, {
-		searchParams: { customer: customerId, per_page: 100 },
+		searchParams: { customer: customer_id, per_page: 100 },
 	})
 	if (!orders.data) return
 	await Promise.all(orders.data.map((o) => service.delete(`${WC_CORE_BASE}/orders/${o.id}`, { searchParams: { force: true } })))
 }
 
-async function resetCart(service: SeedContext["service"], customerId: number): Promise<void> {
-	// Identity is email-only now, so look up the customer's email to key the
-	// session at the same row the tests wrote to.
-	const customer = await service.get<{ email: string }>(`${WC_CORE_BASE}/customers/${customerId}`, {})
-	const email = customer.data?.email
-	if (!email) return
-	await service.delete(`${WC_STORE_BASE}/cart/items`, {
-		headers: { "X-Kizlo-User-Email": email },
-	})
+async function resetCart(customer_id: number): Promise<void> {
+	if (!Number.isSafeInteger(customer_id) || customer_id <= 0) throw new TypeError("A seeded customer ID is required")
+	await wpCli([
+		"eval",
+		`$session = new WC_Session_Handler(); $session->delete_session("${customer_id}"); delete_user_meta(${customer_id}, "_woocommerce_persistent_cart_" . get_current_blog_id());`,
+	])
 }

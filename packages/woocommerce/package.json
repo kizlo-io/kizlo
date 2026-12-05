@@ -46,6 +46,31 @@
 				"types": "./dist/test.d.ts",
 				"default": "./dist/test.js"
 			}
+		},
+		"./browser": {
+			"import": {
+				"types": "./dist/browser.d.ts",
+				"default": "./dist/browser.js"
+			}
+		},
+		"./server": {
+			"edge-light": {
+				"import": {
+					"types": "./dist/server.d.ts",
+					"default": "./dist/server.js"
+				}
+			},
+			"workerd": {
+				"import": {
+					"types": "./dist/server.d.ts",
+					"default": "./dist/server.js"
+				}
+			},
+			"browser": "./dist/server.browser.js",
+			"import": {
+				"types": "./dist/server.d.ts",
+				"default": "./dist/server.js"
+			}
 		}
 	},
 	"files": [
@@ -76,6 +101,6 @@
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"kizlo": ">=0.26.1"
+		"kizlo": "^0.32.0"
 	}
 }

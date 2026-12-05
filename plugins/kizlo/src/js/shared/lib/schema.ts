@@ -1,4 +1,4 @@
-import type { Settings as ApiSettings, CustomFieldDefinition, SettingsConstants } from "@kizlo/shared"
+import type { Settings as ApiSettings, AuthSettings, CaptchaSettings, CustomFieldDefinition, SettingsConstants } from "@kizlo/shared"
 import z from "zod"
 import type { NavBlock } from "./types"
 
@@ -12,6 +12,7 @@ export interface Settings extends ApiSettings {
 	constants: SettingsConstants
 	/** Admin-only settings navigation tree, built server-side by SettingsNav. */
 	nav: NavBlock[]
+	auth_webhook_base_url?: string
 }
 
 // ====================================================
@@ -638,6 +639,8 @@ export type HeadlessSettingsInput = z.input<typeof HeadlessSettingsSchema>
 export type HeadlessSettingsOutput = z.output<typeof HeadlessSettingsSchema>
 
 export interface SettingsMap {
+	auth: AuthSettings
+	captcha: CaptchaSettings
 	site: SiteSettingsSchemaOutput
 	brand: BrandSettingsSchemaOutput
 	identity: IdentitySettingsOutput

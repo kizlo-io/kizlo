@@ -31,6 +31,7 @@ import { IdentitySettingsPage } from "./general/identity"
 import { SiteSettingsPage } from "./general/site"
 import { PostTypeSettingsPage } from "./post-type"
 import { CreatePostTypePage, CreateTaxonomyPage } from "./registration/create"
+import { AuthSettingsPage } from "./system/auth"
 import { HeadlessSettingsPage } from "./system/headless"
 import { UploadsSettingsPage } from "./system/uploads"
 import { WebhookSettingsPage } from "./system/webhook"
@@ -59,6 +60,8 @@ export default function App() {
 				<Route path="/system/webhooks" element={<WebhookSettingsPage />} />
 				<Route path="/system/uploads" element={<UploadsSettingsPage />} />
 				<Route path="/system/headless" element={<HeadlessSettingsPage />} />
+				<Route path="/system/auth" element={<AuthSettingsPage />} />
+				<Route path="/system/captcha" element={<Navigate to="/system/auth#captcha" replace />} />
 
 				<Route path="/preview" element={<ComponentGallery />} />
 

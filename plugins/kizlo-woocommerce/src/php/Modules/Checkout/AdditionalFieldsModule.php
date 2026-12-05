@@ -17,7 +17,7 @@ final class AdditionalFieldsModule
 
     public function persistRetryAddresses(WC_Order $order, WP_REST_Request $request): void
     {
-        if ($request->get_method() !== 'POST' || preg_match('#^/wc/store/v1/checkout/\d+$#', $request->get_route()) !== 1) return;
+        if ($request->get_method() !== 'POST' || preg_match('#^/(?:wc/store/v1|kizlo/v1/woocommerce)/checkout/\d+$#', $request->get_route()) !== 1) return;
 
         $registry = AdditionalFields::registry();
         $fields = $registry->get_fields_for_location('address');

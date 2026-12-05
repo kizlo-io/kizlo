@@ -10,22 +10,22 @@ Narrow an update, confirm, or retry error by `code === "CHECKOUT_VALIDATION_FAIL
 | `group` | An address or additional-fields bucket | Retain the section message |
 | `unresolved` | `null` | Match registered references against loaded bindings, or keep the message in the summary |
 
-Every issue has `registeredFields`. An empty array means no registered-field candidate is supplied. Each reference contains a literal `id` and a `bucket`: `billingAddress`, `shippingAddress`, `additionalFields`, or `null` when context is unspecified. Contact and order fields share `additionalFields`; definitions determine their location. References are candidates, not proof of registration or an editable control.
+Every issue has `registeredFields`. An empty array means no registered-field candidate is supplied. Each reference contains a literal `id` and a `bucket`: `billing_address`, `shipping_address`, `additional_fields`, or `null` when context is unspecified. Contact and order fields share `additional_fields`; definitions determine their location. References are candidates, not proof of registration or an editable control.
 
 ```ts
 // Explicit billing context supplies one reference.
-{ id: "plugin/a.b[0]", bucket: "billingAddress" }
+{ id: "plugin/a.b[0]", bucket: "billing_address" }
 
 // An ambiguous source "billing_address.foo/reference" supplies both alternatives.
 [
   { id: "billing_address.foo/reference", bucket: null },
-  { id: "foo/reference", bucket: "billingAddress" },
+  { id: "foo/reference", bucket: "billing_address" },
 ]
 ```
 
 ## Match registered fields
 
-Load definitions from the same active storefront's `storefront.get` response. Match each candidate's entire `id` by equality. Billing/shipping references select the corresponding address binding; `additionalFields` selects a non-address field's `bindings.other`. An unspecified reference can match a contact/order field, but must not choose an address copy. Resolve only one matching binding across all candidates and definitions; unknown, duplicate or conflicting matches stay unresolved.
+Load definitions from the same active storefront's `storefront.get` response. Match each candidate's entire `id` by equality. Billing/shipping references select the corresponding address binding; `additional_fields` selects a non-address field's `bindings.other`. An unspecified reference can match a contact/order field, but must not choose an address copy. Resolve only one matching binding across all candidates and definitions; unknown, duplicate or conflicting matches stay unresolved.
 
 Use bindings intact, prefixing address-relative bindings with the reference bucket. Never split, decode or reparse an ID, including dots, slashes, brackets, quotes or percent escapes. Explicit structured identity suppresses speculative alternatives. `source` and `sourcePath` are diagnostic evidence, not inputs to consumer matching. Retain every message, including section failures and failures without a matching control. See the [type-checked standalone handler](./checkout-validation-example.ts) for equivalent local metadata matching.
 

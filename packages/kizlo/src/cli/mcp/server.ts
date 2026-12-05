@@ -189,7 +189,7 @@ function createMcpServer(state: McpState): McpServer {
 			title: "Describe a WordPress route",
 			description:
 				"The complete contract for one route: the JSON Schema for its `params`, `query`, and `body`, with the definitions they reference; the response schema for each HTTP status, with content types and headers; which arguments are interpolated into the path; and the error codes the route declares.",
-			inputSchema: { route: z.string().describe("A route name from `kizlo_search_routes`, e.g. `kizlo.postTypes.book.list`.") },
+			inputSchema: { route: z.string().describe("A route name from `kizlo_search_routes`, e.g. `kizlo.post_types.book.list`.") },
 			outputSchema: DESCRIBE_OUTPUT,
 		},
 		async ({ route }) => toolContent(describeRoute(state, { route })),

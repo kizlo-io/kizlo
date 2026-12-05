@@ -1,4 +1,6 @@
-import { createKizloClient } from "kizlo/astro"
-import { contract } from "./server/generated"
+import { createBrowserClient } from "kizlo/browser"
+import { browserIntrospection } from "./generated/introspection"
 
-export const client = createKizloClient(contract, { url: import.meta.env.PUBLIC_KIZLO_BASE_URL })
+export function getBrowserClient() {
+	return createBrowserClient({ browserIntrospection, url: import.meta.env.PUBLIC_KIZLO_WP_URL ?? "" })
+}

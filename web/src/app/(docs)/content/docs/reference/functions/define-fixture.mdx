@@ -43,7 +43,7 @@ export const blogFixture = defineFixture({
     })
     if (post.error) throw post.error
 
-    return { postId: post.data.id } // a live handle a test reads back, not a snapshot
+    return { post_id: post.data.id } // a live handle a test reads back, not a snapshot
   },
 })
 ```

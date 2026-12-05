@@ -172,7 +172,7 @@ final class CommentSchemas
         // error data as a bare int, which {@see CommentSubmission::submit()}
         // cannot read as a status and replaces.
         return [
-            '200' => ['description' => 'The submitted comment, approved or held for moderation.', 'body' => ['$ref' => self::COMMENT]],
+            '200' => ['description' => 'The submitted comment, approved or held for moderation.', 'body' => ['$ref' => 'kizlo.final.comment', 'nullable' => true]],
             '400' => ['description' => 'The submission was rejected, by validation or by the comment pipeline.', 'body' => ['$ref' => CoreSchemas::ERROR]],
         ];
     }

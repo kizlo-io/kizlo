@@ -40,11 +40,11 @@ async function upsertPost(ctx: SeedContext, post: SeedPost): Promise<number> {
 	return created.data.id
 }
 
-async function seedComments(ctx: SeedContext, postId: number, comments: SeedPost["comments"]): Promise<void> {
+async function seedComments(ctx: SeedContext, post_id: number, comments: SeedPost["comments"]): Promise<void> {
 	if (!comments?.length) return
 	const existing = await ctx.service.get<unknown[], string>("/comments", {
 		base: WP_CORE_BASE,
-		searchParams: { post: postId, per_page: 1 },
+		searchParams: { post: post_id, per_page: 1 },
 	})
 	if (existing.error) throw existing.error
 	if (existing.data.length > 0) return
@@ -53,7 +53,7 @@ async function seedComments(ctx: SeedContext, postId: number, comments: SeedPost
 		const created = await ctx.service.post<unknown, string>("/comments", {
 			base: WP_CORE_BASE,
 			body: {
-				post: postId,
+				post: post_id,
 				content: comment.content,
 				author_name: comment.author,
 				author_email: comment.email,
@@ -69,13 +69,13 @@ export function postFixture() {
 	return defineFixture({
 		name: "post",
 		async seed(ctx) {
-			let postId = 0
+			let post_id = 0
 			for (const post of POSTS) {
 				const id = await upsertPost(ctx, post)
-				if (!postId) postId = id
+				if (!post_id) post_id = id
 				await seedComments(ctx, id, post.comments)
 			}
-			return { postId }
+			return { post_id }
 		},
 	})
 }

@@ -1,0 +1,142 @@
+---
+title: Authentication
+icon: ShieldCheck
+description: Verify provider sessions in WordPress and resolve customers by verified email.
+---
+
+## Configure WordPress
+
+Open **Kizlo settings → System → Auth**. Choose Clerk, Kinde, Auth0, Supabase, or JWT. Presets fill predefined settings for one shared verifier and webhook event mapper. JWT exposes the same settings manually.
+
+Set the trusted issuer, HTTPS JWKS URL or PEM public key, allowed asymmetric algorithm, audience where required, and authorized parties. Add your frontend origins as individual rows under **Allowed origins**, including each development origin's exact scheme and port. Wildcards and credentialed cookie CORS are unsupported.
+
+Map the subject, email, email-verification, and optional name claims. Nested paths use dot notation; HTTP(S) namespaced claim names match exact token keys. Additional claim rules support `present`, `nonempty_string`, `equals`, `not_equals`, `one_of`, `contains`, `not_contains`, and `not_ends_with`. Membership rules accept space-delimited scopes or arrays; add `present` alongside negative rules when missing claims must also fail. Only the boolean `true` counts as verified email.
+
+## Clerk
+
+Use your instance issuer and its `/.well-known/jwks.json` endpoint with RS256. Configure the frontend's authorized parties. The Clerk preset requires a session ID and rejects pending sessions.
+
+Add `email` and `email_verified` custom claims to your session token using Clerk's documented primary-email and primary-email-verification shortcodes. Mount `clerk({ getToken: () => session.getToken() })` from `@kizlo/clerk/browser` in the browser client's `integrations` array. The integration obtains the current token for every request.
+
+See [Clerk session claims](https://clerk.com/docs/guides/sessions/customize-session-tokens) and [claim shortcodes](https://clerk.com/docs/guides/sessions/jwt-templates). Do not add a WordPress user ID to the session.
+
+## Auth0
+
+Enter your tenant or custom-domain issuer and the identifier of your WordPress API as **API audience**. Use RS256 user access tokens. The preset derives `/.well-known/jwks.json`, normalizes the issuer's trailing slash, and rejects client-credentials tokens.
+
+Add email claims in a post-login Action using a namespace you control, then enter the same keys in **Email claim** and **Email verification claim**. Follow [Auth0 custom claims](https://auth0.com/docs/secure/tokens/json-web-tokens/create-custom-claims).
+
+```js title="Auth0 post-login Action"
+exports.onExecutePostLogin = async (event, api) => {
+  api.accessToken.setCustomClaim('https://store.example.com/email', event.user.email)
+  api.accessToken.setCustomClaim('https://store.example.com/email_verified', event.user.email_verified === true)
+}
+```
+
+## Supabase
+
+Enter your project URL or full Auth issuer URL ending in `/auth/v1`. Select ES256 or RS256 to match your project's [signing key](https://supabase.com/docs/guides/auth/signing-keys). The preset derives the JWKS URL, pins the audience to `authenticated`, and requires an authenticated role and session ID. Send the user's session `access_token`; legacy shared-secret projects can use the generic JWT configuration.
+
+To link customers by verified email, add a trusted boolean claim such as `email_verified` through a [custom access token hook](https://supabase.com/docs/guides/auth/auth-hooks/custom-access-token-hook), based on the account's `auth.users.email_confirmed_at`. Map that claim under **Email verification claim**. Never derive it from `user_metadata`: users can edit that data, and the preset rejects email identity mappings into it. Sessions without a trusted verification claim retain guest shopping behavior.
+
+## Provider webhooks
+
+Webhook setup is required for every enabled identity provider. Copy the displayed **Webhook URL** to your provider and configure its separate webhook credentials. Clerk, Auth0, and Supabase require a webhook secret; Kinde uses its public signing keys. JWT providers require an explicit webhook verification protocol and its corresponding credentials. The receiver accepts POST requests at `/wp-json/kizlo/v1/auth/webhooks/{provider}`; it does not use frontend session credentials.
+
+| Provider | Verification and setup |
+| --- | --- |
+| Clerk | Enter the endpoint's `whsec_...` signing secret. Deliver the original JSON body with `svix-id`, `svix-timestamp`, and `svix-signature`. |
+| Kinde | Send the original `application/jwt` body. The receiver verifies RS256 with the configured Kinde issuer's JWKS and checks its signed timestamp. No shared webhook secret is needed. |
+| Auth0 | Create a user Event Stream with **Bearer** authentication using the configured webhook bearer secret. Send its CloudEvent JSON envelope, not a log stream. |
+| Supabase | Configure a Database Webhook for `auth.users` INSERT, UPDATE, and DELETE with `Authorization: Bearer <webhook secret>`. Use a dedicated secret, not the project service-role key. |
+| JWT | Choose the webhook verification protocol and map its event fields separately from session authentication. See the custom webhook settings below. |
+
+Use HTTPS. Follow the provider's setup instructions: [Clerk](https://clerk.com/docs/guides/development/webhooks/overview), [Kinde](https://docs.kinde.com/integrate/webhooks/about-webhooks/), [Auth0](https://auth0.com/docs/customize/events/create-an-event-stream), or [Supabase](https://supabase.com/docs/guides/database/webhooks). Register the URL and subscribe to events in the provider dashboard. WordPress validates the required local credentials but cannot confirm dashboard registration without a real delivery. Existing configurations must supply the required webhook verification settings before session verification succeeds.
+
+## Custom webhook verification
+
+Under **JWT → Webhook verification protocol**, choose the protocol your provider actually uses. No protocol is selected automatically, including for an existing custom configuration. Session signing keys and algorithms do not configure webhook verification.
+
+| Protocol | Required configuration |
+| --- | --- |
+| Standard Webhooks v1 | Base64 signing secret and configurable message ID, delivery timestamp, and signature headers. Defaults are `webhook-id`, `webhook-timestamp`, and `webhook-signature`; Svix deliveries use `svix-id`, `svix-timestamp`, and `svix-signature`. Verification uses HMAC-SHA256 and a five-minute delivery timestamp tolerance. |
+| Raw-body HMAC | SHA256, SHA384, or SHA512; signature header, exact prefix, lowercase hex or base64 signature; raw or base64 secret. The entire raw JSON body is signed. Other signing layouts, including timestamp-plus-body formats, need a provider adapter. Minimum decoded key sizes are 32, 48, and 64 bytes respectively. |
+| Signed JWT | Independent algorithm and JWKS URL, PEM public key, or HMAC secret. Supports RS256/ES256 with public keys and HS256/HS384/HS512 with secrets. Configure issuer, audience, required expiration, and clock tolerance separately. Signature and signed-timestamp checks always apply; an included expiration must be an integer and is always validated. |
+| Shared header token | Authentication header name, exact prefix, and a dedicated secret of at least 32 characters. For example, `authorization` with prefix `Bearer `, or a custom header with an empty prefix. This authenticates the request over HTTPS without a body signature. |
+
+Map the event ID, type, data object, optional user ID, and event time using dotted paths or exact HTTP(S) claim names. Standard Webhooks takes its event ID from the signed header. Leave the data path blank to pass the complete event object; blank user ID and event time paths produce `null`. Raw-body HMAC and JWT require a signed timestamp field, its Unix-seconds or timezone-qualified ISO 8601 format, and a maximum age of 60-259200 seconds. Leave **Signed timestamp field** blank to use **Event time field**. Set them separately when delivery time and event creation time differ; an optional fallback event-time field handles missing creation timestamps. Receipts deduplicate matching IDs; event time and any consumer version checks handle ordering separately.
+
+## Use a preset as manual configuration
+
+1. Choose a provider preset, fill its required fields, and save.
+2. Select **JWT**. The filled settings are preserved and become editable.
+3. Register the displayed `/auth/webhooks/custom` URL with the provider after saving the manual configuration.
+
+Every preset is reproducible this way. The provider name selects predefined settings and identifies emitted events; it does not choose a separate verifier or event handler. An unlisted JWT provider can start directly with **JWT**.
+
+## Configure webhook payloads
+
+**Webhook payload requirements** uses the same JSON rules as session claim requirements. For example, Auth0 requires `specversion` to equal `"1.0"`; Supabase requires `schema: "auth"` and `table: "users"`. These checks run on the verified payload before event mapping.
+
+| Setting | Behavior |
+| --- | --- |
+| Event ID source | Read an ID from the payload, or hash the exact raw body when no event ID exists. Standard Webhooks uses its signed message ID header. |
+| Event mappings | Map provider names to Kizlo event names. With mappings configured, unlisted events are rejected. Each row can override the user ID and event-time paths. Empty overrides use the default paths. |
+| Allowed event data fields | One dotted path per line, relative to the selected data object. Only these fields reach handlers. Leave empty to pass all selected data fields. |
+| Fallback event time field | Read this path when the primary event-time field is missing or null. |
+
+For Supabase, the predefined event mappings are:
+
+```json title="Supabase event mappings"
+[
+  { "from": "INSERT", "to": "user.created", "subject_claim": "record.id", "time_claim": "record.updated_at" },
+  { "from": "UPDATE", "to": "user.updated", "subject_claim": "record.id", "time_claim": "record.updated_at" },
+  { "from": "DELETE", "to": "user.deleted", "subject_claim": "old_record.id", "time_claim": "old_record.updated_at" }
+]
+```
+
+That configuration also uses a raw-body hash for the event ID and limits data to contact and lifecycle fields under `record` and `old_record`. Password hashes and tokens are excluded by the allowed-field list.
+
+Kinde's predefined webhook settings verify RS256 with its configured JWKS, require a signed ISO 8601 `timestamp` within three days, and map `event_id` and `data.user.id`. Its event tokens do not require session-style issuer, audience, or expiration claims. Those checks are switched off in the predefined configuration; expiration is still checked if supplied. Event creation time uses `event_timestamp`, falling back to `timestamp`.
+
+## Handle auth events
+
+WordPress plugins receive verified events through `kizlo_auth_webhook`. The event includes `provider`, configured `issuer`, `id`, `type`, nullable `subject`, provider-supplied `occurred_at`, and `data`. Supabase database operations become `user.created`, `user.updated`, or `user.deleted`; its records include only contact and lifecycle fields, excluding password hashes and tokens. Other events retain their provider type and data unless their configuration maps or filters them.
+
+```php title="Your WordPress integration"
+add_action('kizlo_auth_webhook', static function (array $event): void {
+    if ($event['provider'] !== 'clerk' || $event['type'] !== 'user.updated') return;
+    // Apply your integration's update using $event['id'] for idempotency.
+    // Throw an exception on a temporary failure so the receiver returns 503.
+});
+```
+
+Successful events are deduplicated for seven days with database locking; receipts contain hashes and expiration times, not user payloads. Handlers run synchronously and must remain idempotent because an earlier handler may succeed before another fails. Delivery can arrive out of order, so consumers must check event versions or fetch current provider state before applying updates. This receiver does not create, update, link, or delete customer accounts, revoke sessions, or forward auth events to the frontend automatically.
+
+## Kinde and JWT providers
+
+Use a signed user access token intended for your WordPress API audience. Configure your issuer's JWKS endpoint and map the actual email and verification claims emitted by that token profile. Add the necessary provider-side claims or scopes first; an ID token is not a substitute for an API access token.
+
+JWT supports RS256 or ES256 with a JWKS URL or PEM public key. Opaque tokens, encrypted tokens, and arbitrary verification code are unsupported. Follow [Kinde token verification](https://docs.kinde.com/build/tokens/verifying-json-web-tokens/) for the issuer's token profile.
+
+## Shared-secret JWT
+
+Choose **JWT → Verification key source → Shared secret (HMAC)**, select HS256, HS384, or HS512, and paste your provider's exact signing secret. The minimum secret lengths are 32, 48, and 64 bytes respectively. Store the secret in WordPress and keep it out of browser client code.
+
+WordPress pins verification to the configured algorithm and continues checking the issuer, expiration, audience, and claim requirements. A shared secret cannot be used with RS256 or ES256.
+
+## Customer linking and recovery
+
+A valid token with verified email finds or lazily creates a WooCommerce customer. Login does not depend on a provider webhook or a stored provider-to-WordPress mapping. Privileged WordPress accounts cannot be selected as customers through an external email claim.
+
+A valid token with missing or unverified email stays a guest for permitted shopping. The store's native guest-checkout policy still applies. Invalid, expired, or supplied-but-unverifiable tokens fail; key-service outages return 503.
+
+Changing the verified email can select a different local customer. Handle email changes and account recovery explicitly with your support or authenticated account-update workflow; the API does not guess the old account. Clear client cart storage on logout and account switches.
+
+## CAPTCHA
+
+Configure provider credentials under **System → Auth → CAPTCHA**. CAPTCHA remains available when the identity provider is disabled. Keep the secret in WordPress; your frontend renders the provider's widget with its public site key and submits the resulting `captcha_token`.
+
+Guest comments and CF7 submissions verify CAPTCHA in WordPress before normal validation and spam checks. Verified-user behavior is endpoint-specific. A missing or unavailable verifier rejects submissions.
+
+For self-contained ALTCHA v1 widgets, use `/wp-json/kizlo/v1/captcha/challenge` as the challenge URL. WordPress issues expiring proofs and rejects replay. Sentinel/Cloud server signatures and ALTCHA v2 proofs are not supported by this verifier. See [ALTCHA server integration](https://altcha.org/docs/integration/server/) for the different token profiles.

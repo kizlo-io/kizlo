@@ -15,9 +15,9 @@ class DocumentTest extends IntrospectionTestCase
     {
         $document = $this->document();
 
-        $this->assertSame('1.1', $document['version']);
+        $this->assertSame('1.2', $document['version']);
         $this->assertStringStartsWith('sha256:', $document['hash']);
-        $this->assertSame(['version', 'hash', 'schemas', 'apis', 'diagnostics'], array_keys($document));
+        $this->assertSame(['version', 'hash', 'schemas', 'apis', 'events', 'diagnostics'], array_keys($document));
     }
 
     public function test_the_core_schemas_ship_with_the_document(): void

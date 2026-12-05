@@ -64,7 +64,7 @@ This is a breaking change while Kizlo is pre-1.0.
 - Add the `type` discriminator to authored or test media values.
 - Narrow `Media` by `type` before reading `alt`, dimensions, renditions, or `duration`.
 - Use `MediaImage` for image-only properties and `Media` for file custom fields.
-- Replace post, page, and comment author `avatar` media access with `avatarUrl`, which is `string | null`.
+- Replace post, page, and comment author `avatar` media access with `avatar_url`, which is `string | null`.
 - Read WooCommerce product and cart image URLs from the shared `src` property.
 
 Regenerate `introspection.ts` after updating the WordPress plugins so generated contracts include the named media

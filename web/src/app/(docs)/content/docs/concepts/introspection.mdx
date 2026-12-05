@@ -4,61 +4,35 @@ icon: TreeStructure
 description: Generate and call the WordPress endpoints described by your active plugins.
 ---
 
-The generated **introspection** types the routes published by the plugins active on your WordPress site: the
-`WP_*` types and an `endpoints` descriptor map, built from `GET /kizlo/v1/introspect`. It carries no request
-logic. The callable **client** is assembled from it, and you reach it through `context.wordpress` in a
-procedure, event handler, fixture, or other server-side Kizlo code.
+One authenticated WordPress introspection document generates `introspection.ts`. It declares all types once and exports `eventIntrospection` plus two endpoint maps: `browserIntrospection` includes explicitly exposed routes, and `serverIntrospection` includes every operation. Both use the same schema and custom-field types. Browser visibility never replaces runtime permissions. Each generated endpoint preserves its access policy so one server client can select the correct authentication for every operation.
 
 ## Generate the introspection
 
-`kizlo init` and `kizlo create` write a stub at `<dir>/server/generated/introspection.ts`. The first generation
-replaces it with endpoints fetched from `GET /kizlo/v1/introspect` on your configured WordPress site.
+Run `kizlo generate` after changing plugins or route declarations. Set `dir: "src/lib/kizlo/generated"` to write the shared module directly into that directory. `kizlo dev` polls for schema changes; `kizlo check` verifies the generated module without writing.
 
-| Command | When it writes `introspection.ts` |
-| --- | --- |
-| `kizlo generate` | Once, before a build or typecheck |
-| `kizlo dev` | On startup and whenever the WordPress introspection document changes |
-
-For the default `dir: "src/lib/kizlo"`, the file lives at
-`src/lib/kizlo/server/generated/introspection.ts`. A package without a Kizlo server can set
-[`dir: { introspection }`](/docs/concepts/cli#configuration) and receives `<introspection>/introspection.ts`
-instead.
-
-<Callout>
-  Commit `introspection.ts`. It gives builds and teammates the same WordPress contract without requiring a live
-  site during installation. The `.kizlo/introspection.meta.json` cache stays local and is regenerated as needed.
-</Callout>
-
-## What the stub means
-
-The stub marks the endpoint tree as `any` so a new project compiles before it has connected to WordPress. It
-does not mean that WordPress has no routes, and it does not provide endpoint definitions at runtime.
-
-Run `kizlo generate` before relying on endpoint completion or checking a production build. The generated file
-replaces `any` with the routes, inputs, results, and error codes published by the active site.
+Commit the generated file. Keep `.kizlo/introspection.meta.json` local. Missing generation produces a setup error rather than a permissive `any` client.
 
 ## Read the endpoint tree
 
-Each API ID segment becomes a nested client key. Kizlo camelizes every segment and operation name for the
-generated TypeScript member.
+Each API ID segment becomes a nested client key. Kizlo preserves snake_case for the generated TypeScript members. Hyphenated names become underscores.
 
 | Introspection declaration | Generated call |
 | --- | --- |
-| API ID `kizlo.post-types.post`, operation `list` | `wordpress.kizlo.postTypes.post.list()` |
-| API ID `kizlo.post-types.post`, operation `retrieve` | `wordpress.kizlo.postTypes.post.retrieve()` |
-| API ID `woocommerce.store.cart.addItem`, operation `create` | `wordpress.woocommerce.store.cart.addItem.create({ body: { id: 42 } })` |
+| API ID `kizlo.post-types.post`, operation `list` | `wordpress.kizlo.post_types.post.list()` |
+| API ID `kizlo.post-types.post`, operation `retrieve` | `wordpress.kizlo.post_types.post.retrieve()` |
+| API ID `woocommerce.kizlo.cart.add_item`, operation `create` | `wordpress.woocommerce.kizlo.cart.add_item.create({ body: { id: 42 } })` |
 
 The input names the three parts of a request. `params` is interpolated into the URL, `query` becomes the
 query string, and `body` is sent as the payload. An endpoint only declares the parts it has, and a part is
 required when something inside it is; an endpoint that requires nothing can be called without an argument.
 
 ```ts
-const response = await context.wordpress.kizlo.postTypes.post.retrieve({
+const response = await client.kizlo.post_types.post.retrieve({
   params: { identifier: "hello-world" },
 })
 
 if (response.error) {
-  context.logger.error(response.error.message)
+  console.error(response.error.message)
   throw response.error
 }
 
@@ -77,17 +51,17 @@ The call resolves to a failure instead of throwing, carrying the `rest_no_route`
 endpoint's error union. Nothing is sent, so the check you write for any failed request covers it.
 
 ```ts
-const response = await context.wordpress.kizlo.postTypes.post.list()
+const response = await client.kizlo.post_types.post.list()
 
 // response.error.code
 // "rest_no_route"
 
 // response.error.message
-// No endpoint at "kizlo.postTypes.post.list" in this project's generated client, so nothing was sent.
+// No endpoint at "kizlo.post_types.post.list" in this project's generated client, so nothing was sent.
 // Run `kizlo generate` against the WordPress you are connecting to.
 ```
 
-To branch before calling, ask the client what it carries: `"woocommerce" in context.wordpress`.
+To branch before calling, ask the client what it carries: `"woocommerce" in client`.
 
 ## Override one call
 
@@ -97,7 +71,7 @@ definition or transport defaults.
 ```ts
 const controller = new AbortController()
 
-await context.wordpress.kizlo.postTypes.post.retrieve(
+await client.kizlo.post_types.post.retrieve(
   { params: { identifier: "42" } },
   {
     headers: { "X-Request-Source": "featured" },
@@ -115,9 +89,9 @@ Use the dotted client path to reuse a generated shape without importing the gene
 ```ts
 import type { WP_EndpointData, WP_EndpointInput, WP_EndpointResult } from "kizlo"
 
-type Post = WP_EndpointData<"kizlo.postTypes.post.retrieve">
-type PostListInput = WP_EndpointInput<"kizlo.postTypes.post.list">
-type PostResult = WP_EndpointResult<"kizlo.postTypes.post.retrieve">
+type Post = WP_EndpointData<"kizlo.post_types.post.retrieve">
+type PostListInput = WP_EndpointInput<"kizlo.post_types.post.list">
+type PostResult = WP_EndpointResult<"kizlo.post_types.post.retrieve">
 ```
 
 The reference pages cover [`WP_EndpointData`](/docs/reference/types/wp-endpoint-data),
@@ -202,3 +176,9 @@ When Kizlo already introspects the route, register its handler errors without re
 contract. [`kizlo_register_route_errors`](/docs/php/functions/register-route-errors) identifies the route by
 namespace, readable path, and HTTP method. Path placeholders must match the registered parameter names. Use
 its collection filter when you build registrations in a loop.
+
+## Generate webhook event contracts
+
+Register outgoing payloads with [`kizlo_register_event`](/docs/php/functions/emit-event#register-an-event). The same document includes core and plugin events, and event changes update its hash. Generation exports `eventIntrospection` with payload types and runtime validation descriptors for server integrations. The browser endpoint map does not include event handlers.
+
+Pass `eventIntrospection` to the server client for handlers that receive every registered event. A handler bound to one generated descriptor carries its own contract. See [event handlers](/docs/reference/functions/create-event-handler).

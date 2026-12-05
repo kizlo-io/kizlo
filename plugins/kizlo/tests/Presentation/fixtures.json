@@ -1,0 +1,110 @@
+[
+	{
+		"model": "seo",
+		"input": {
+			"head": {
+				"title": "Home",
+				"canonical": "https://example.com/",
+				"robots": {
+					"index": "index",
+					"follow": "follow",
+					"max-snippet": "max-snippet:-1",
+					"max-image-preview": "max-image-preview:large",
+					"max-video-preview": "max-video-preview:-1"
+				},
+				"og": {
+					"locale": "en_US",
+					"type": "website",
+					"title": "Home",
+					"url": "https://example.com/",
+					"site_name": "Example"
+				},
+				"twitter": {
+					"card": "summary",
+					"title": "Home",
+					"site": null,
+					"creator": null
+				},
+				"article": null
+			},
+			"schema": {
+				"@context": "https://schema.org",
+				"@graph": []
+			}
+		},
+		"expected": {
+			"head": {
+				"article": null,
+				"canonical": "https://example.com/",
+				"og": {
+					"description": "",
+					"image": null,
+					"locale": "en_US",
+					"site_name": "Example",
+					"title": "Home",
+					"type": "website",
+					"url": "https://example.com/"
+				},
+				"robots": {
+					"index": "index",
+					"follow": "follow",
+					"max_snippet": "max-snippet:-1",
+					"max_image_preview": "max-image-preview:large",
+					"max_video_preview": "max-video-preview:-1"
+				},
+				"title": "Home",
+				"twitter": {
+					"card": "summary",
+					"creator": null,
+					"description": "",
+					"image": null,
+					"image_alt": null,
+					"site": null,
+					"title": "Home"
+				}
+			},
+			"schema": {
+				"@context": "https://schema.org",
+				"@graph": []
+			}
+		}
+	},
+	{
+		"model": "comment",
+		"input": {
+			"id": 1,
+			"parent": 0,
+			"status": "approved",
+			"content": {
+				"rendered": "<p>Body.</p>"
+			},
+			"date": "2024-01-01T17:00:00",
+			"date_gmt": "2024-01-01T12:00:00",
+			"kizlo": {
+				"author": null,
+				"reply_count": 0,
+				"post": {
+					"id": 9,
+					"slug": "hello",
+					"title": "Hello",
+					"featured_image": null
+				}
+			}
+		},
+		"expected": {
+			"id": 1,
+			"author": null,
+			"content": "<p>Body.</p>",
+			"is_approved": true,
+			"parent_id": 0,
+			"post": {
+				"id": 9,
+				"image": null,
+				"title": "Hello",
+				"slug": "hello"
+			},
+			"posted_at": 1704110400000,
+			"reply_count": 0
+		}
+	}
+]

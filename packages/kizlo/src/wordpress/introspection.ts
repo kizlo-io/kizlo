@@ -1,6 +1,6 @@
 import z from "zod/v4"
 
-export const WORDPRESS_INTROSPECTION_VERSION = "1.1"
+export const WORDPRESS_INTROSPECTION_VERSION = "1.2"
 
 export type IntrospectionRequestContentType = "application/json" | "multipart/form-data" | "application/x-www-form-urlencoded"
 export type IntrospectionResponseContentType =
@@ -12,7 +12,7 @@ export type IntrospectionResponseContentType =
 	| "application/octet-stream"
 
 export interface IntrospectionSchema {
-	type?: "string" | "integer" | "number" | "boolean" | "object" | "array" | "file"
+	type?: "string" | "integer" | "number" | "boolean" | "object" | "array" | "file" | "null"
 	title?: string
 	description?: string
 	deprecated?: boolean
@@ -71,6 +71,7 @@ export interface IntrospectionOperationInput {
 }
 
 export interface IntrospectionOperation {
+	access?: "public" | "authenticated" | "custom" | "admin"
 	method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS"
 	summary?: string
 	description?: string
@@ -96,13 +97,14 @@ export interface IntrospectionDocument {
 	hash: string
 	schemas: Record<string, IntrospectionSchema>
 	apis: Record<string, IntrospectionApi>
+	events?: Record<string, { data: IntrospectionSchema }>
 	diagnostics: IntrospectionDiagnostic[]
 }
 
 const schema: z.ZodType<IntrospectionSchema> = z.lazy(() =>
 	z
 		.object({
-			type: z.enum(["string", "integer", "number", "boolean", "object", "array", "file"]).optional(),
+			type: z.enum(["string", "integer", "number", "boolean", "object", "array", "file", "null"]).optional(),
 			title: z.string().optional(),
 			description: z.string().optional(),
 			deprecated: z.boolean().optional(),
@@ -165,6 +167,7 @@ const operationInput: z.ZodType<IntrospectionOperationInput> = z
 
 const operation: z.ZodType<IntrospectionOperation> = z
 	.object({
+		access: z.enum(["public", "authenticated", "custom", "admin"]).optional(),
 		method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]),
 		summary: z.string().optional(),
 		description: z.string().optional(),
@@ -193,6 +196,7 @@ const document: z.ZodType<IntrospectionDocument> = z.object({
 	hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
 	schemas: z.record(z.string(), schema),
 	apis: z.record(z.string(), api),
+	events: z.record(z.string(), z.object({ data: schema })).optional(),
 	diagnostics: z.array(diagnostic),
 })
 

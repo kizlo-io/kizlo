@@ -85,7 +85,7 @@ final class SeoSchemas
                 'key'     => ['type' => 'string', 'required' => true, 'description' => 'Post type or taxonomy slug, or "authors".'],
                 'type'    => ['type' => 'string', 'required' => true, 'enum' => self::CONTENT_TYPES],
                 'pages'   => ['type' => 'integer', 'required' => true, 'description' => 'How many pages the collection splits into.'],
-                'lastmod' => ['type' => 'string', 'required' => true, 'nullable' => true, 'format' => 'date-time'],
+                'lastmod' => ['type' => 'string', 'required' => true, 'nullable' => false, 'format' => 'date-time'],
             ],
         ];
     }
@@ -139,8 +139,8 @@ final class SeoSchemas
                 'title' => [
                     'type'        => 'string',
                     'required'    => true,
-                    'nullable'    => true,
-                    'description' => 'The entry title for a featured image, null for an image found in the content.',
+                    'nullable'    => false,
+                    'description' => 'The entry title for a featured image, empty for an image found in the content.',
                 ],
             ],
         ];

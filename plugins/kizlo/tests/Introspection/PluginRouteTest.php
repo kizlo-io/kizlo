@@ -19,11 +19,11 @@ use Kizlo\Modules\Settings\SettingsSchemas;
 class PluginRouteTest extends IntrospectionTestCase
 {
     /**
-     * Registered by hand, described on purpose in its own docblock: a generator
-     * has to fetch this one before it can read anything, so a contract for it
-     * would be read by nobody.
+     * Transport endpoints deliberately excluded from storefront SDK generation.
+     * Introspection bootstraps the contract; auth webhook requests carry exact
+     * provider-signed bytes (including non-JSON Kinde JWT bodies).
      */
-    private const NOT_DESCRIBED = ['/introspect'];
+    private const NOT_DESCRIBED = ['/introspect', '/auth/webhooks/{provider}'];
 
     public function test_every_kizlo_route_is_described(): void
     {
@@ -210,13 +210,13 @@ class PluginRouteTest extends IntrospectionTestCase
                 continue;
             }
 
-            $path = substr($route, strlen($prefix));
+            $path = PathNormalizer::normalize(substr($route, strlen($prefix)))['path'];
 
             if (in_array($path, self::NOT_DESCRIBED, true)) {
                 continue;
             }
 
-            $paths[] = PathNormalizer::normalize($path)['path'];
+            $paths[] = $path;
         }
 
         return array_values(array_unique($paths));

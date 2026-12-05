@@ -1,4 +1,4 @@
-import { camel, endpointDefinition } from "../../wordpress/generate"
+import { endpointDefinition, snake } from "../../wordpress/generate"
 import type { IntrospectionDocument, IntrospectionOperation } from "../../wordpress/introspection"
 import type { WP_EndpointDefinition } from "../../wordpress/types"
 
@@ -6,7 +6,7 @@ import type { WP_EndpointDefinition } from "../../wordpress/types"
 export interface McpRoute {
 	/**
 	 * How a tool call names this route. It is the path the generated client exposes the same operation
-	 * at (`kizlo.postTypes.book.list`), so an answer from a tool and the code a developer writes afterwards
+	 * at (`kizlo.post_types.book.list`), so an answer from a tool and the code a developer writes afterwards
 	 * refer to the route by one name.
 	 */
 	name: string
@@ -31,10 +31,10 @@ export interface McpRoute {
 export function routesOf(document: IntrospectionDocument): Map<string, McpRoute> {
 	const routes = new Map<string, McpRoute>()
 	for (const [apiId, api] of Object.entries(document.apis)) {
-		const prefix = apiId.split(".").map(camel)
+		const prefix = apiId.split(".").map(snake)
 		for (const [path, operations] of Object.entries(api.paths)) {
 			for (const [operationId, operation] of Object.entries(operations)) {
-				const name = [...prefix, camel(operationId)].join(".")
+				const name = [...prefix, snake(operationId)].join(".")
 				routes.set(name, {
 					name,
 					namespace: api.namespace,

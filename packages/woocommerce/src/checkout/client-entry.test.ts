@@ -26,12 +26,12 @@ export type SameReference = Assert<Equal<CheckoutRegisteredFieldReference, RootR
 import { resolveCheckoutValidationIssues } from "@kizlo/woocommerce/checkout-validation"
 // @ts-expect-error The root entry also removes the resolver.
 import { resolveCheckoutValidationIssues as rootResolver } from "@kizlo/woocommerce"
-const data: CheckoutValidationData = { issues: [{ source: "billing_email", sourcePath: ["billing_address", "email"], code: "required", message: "Required", registeredFields: [], scope: "field", target: ["billingAddress", "email"] }] }
+const data: CheckoutValidationData = { issues: [{ source: "billing_email", sourcePath: ["billing_address", "email"], code: "required", message: "Required", registeredFields: [], scope: "field", target: ["billing_address", "email"] }] }
 const issues: CheckoutValidationIssue[] = CheckoutValidationData.parse(data).issues
-const reference: CheckoutRegisteredFieldReference = CheckoutRegisteredFieldReference.parse({ id: "plug/a.b[0]", bucket: "billingAddress" })
-const ambiguous: CheckoutValidationIssue = { source: "billing_address.foo/id", sourcePath: ["billing_address.foo/id"], code: "required", message: "Required", scope: "unresolved", target: null, registeredFields: [{ id: "billing_address.foo/id", bucket: null }, { id: "foo/id", bucket: "billingAddress" }] }
-// @ts-expect-error Buckets use SDK names.
-const wireReference: CheckoutRegisteredFieldReference = { id: "plug/id", bucket: "billing_address" }
+const reference: CheckoutRegisteredFieldReference = CheckoutRegisteredFieldReference.parse({ id: "plug/a.b[0]", bucket: "billing_address" })
+const ambiguous: CheckoutValidationIssue = { source: "billing_address.foo/id", sourcePath: ["billing_address.foo/id"], code: "required", message: "Required", scope: "unresolved", target: null, registeredFields: [{ id: "billing_address.foo/id", bucket: null }, { id: "foo/id", bucket: "billing_address" }] }
+// @ts-expect-error Legacy camelCase buckets are removed.
+const wireReference: CheckoutRegisteredFieldReference = { id: "plug/id", bucket: "billingAddress" }
 // @ts-expect-error The legacy dictionary is removed.
 const fields = data.fields
 // @ts-expect-error Raw upstream payloads are removed.
@@ -72,7 +72,7 @@ export { issues, fields, upstream, dotted, reference, ambiguous, wireReference }
 			expect(built).not.toContain("resolveCheckoutValidationIssues")
 		}
 		expect(bundle).not.toMatch(/(?:from\s*|import\s*)["'](?:node:|kizlo["'/])/)
-		expect(bundle).not.toContain("createIntegration")
+		expect(bundle).not.toMatch(/create(?:Browser|Server)?Integration/)
 		expect(bundle).not.toContain("Get cart unhandled error")
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true })

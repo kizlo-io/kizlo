@@ -3,11 +3,12 @@ import { buildWordPressRequest, createWordPressClient, wpEndpoint } from "./endp
 import { WordPressTransport } from "./transport"
 import type { WP_EndpointDefinition, WP_Result } from "./types"
 
-type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+type FetchFn = (input: Request, init?: RequestInit) => Promise<Response>
 
 const credentials = { url: "https://wp.example", username: "admin", password: "secret" }
 
 const RETRIEVE: WP_EndpointDefinition = {
+	access: "admin",
 	namespace: "kizlo/v1",
 	path: "/books/{identifier}",
 	method: "GET",
@@ -17,6 +18,7 @@ const RETRIEVE: WP_EndpointDefinition = {
 
 /** The shape the flat input could not describe: a path parameter and a body that is not an object. */
 const REPLACE_LOCATIONS: WP_EndpointDefinition = {
+	access: "admin",
 	namespace: "wc/v3",
 	path: "/shipping/zones/{zone_id}/locations",
 	method: "PUT",
@@ -26,6 +28,7 @@ const REPLACE_LOCATIONS: WP_EndpointDefinition = {
 }
 
 const LIST: WP_EndpointDefinition = {
+	access: "admin",
 	namespace: "kizlo/v1",
 	path: "/books",
 	method: "GET",
@@ -34,6 +37,7 @@ const LIST: WP_EndpointDefinition = {
 }
 
 const CREATE: WP_EndpointDefinition = {
+	access: "admin",
 	namespace: "kizlo/v1",
 	path: "/books",
 	method: "POST",
@@ -57,6 +61,10 @@ function client() {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("wpEndpoint", () => {
+	test("old endpoint maps fail closed with a regeneration message", () => {
+		expect(() => wpEndpoint({ ...LIST, access: undefined } as unknown as WP_EndpointDefinition)).toThrow("Run kizlo generate")
+	})
+
 	test("is the definition itself, with nothing about the connection bound", () => {
 		// The type parameters are phantom, so the leaf stays the definition rather than wrapping it.
 		expect(wpEndpoint<{ params: { identifier: string } }, never>(RETRIEVE)).toBe(RETRIEVE)
@@ -67,6 +75,7 @@ describe("buildWordPressRequest", () => {
 	test("interpolates params into the path and puts query on the URL", () => {
 		expect(buildWordPressRequest(RETRIEVE, { params: { identifier: "dune messiah" }, query: { page: 2 } })).toEqual({
 			request: {
+				access: "admin",
 				base: "/wp-json/kizlo/v1",
 				path: "/books/dune%20messiah",
 				method: "GET",
@@ -84,6 +93,7 @@ describe("buildWordPressRequest", () => {
 		})
 
 		expect(built.request).toEqual({
+			access: "admin",
 			base: "/wp-json/wc/v3",
 			path: "/shipping/zones/1/locations",
 			method: "PUT",
@@ -154,7 +164,7 @@ describe("createWordPressClient", () => {
 		const result = await client().books.retrieve({ params: { identifier: "dune" } })
 
 		expect(result).toMatchObject({ data: { id: 1 }, error: null })
-		expect(fetch.mock.calls[0]?.[0]).toBe("https://wp.example/wp-json/kizlo/v1/books/dune")
+		expect(fetch.mock.calls[0]?.[0]?.url).toBe("https://wp.example/wp-json/kizlo/v1/books/dune")
 	})
 
 	test("resolves to a failure for an unusable path parameter, without reaching the network", async () => {
@@ -192,7 +202,7 @@ describe("createWordPressClient", () => {
 		await client().books.list({ query: { page: 2 } }, { searchParams: { _embed: "related" } })
 
 		// Both survive: the query says which books, the option says how WordPress should answer.
-		const url = new URL(String(fetch.mock.calls[0]?.[0]))
+		const url = new URL(fetch.mock.calls[0]?.[0]?.url ?? "")
 		expect(url.searchParams.get("page")).toBe("2")
 		expect(url.searchParams.get("_embed")).toBe("related")
 	})
@@ -203,20 +213,20 @@ describe("createWordPressClient", () => {
 
 		await client().books.retrieve({ params: { identifier: "dune" } }, { searchParams: { _embed: "related" } })
 
-		expect(fetch.mock.calls[0]?.[0]).toBe("https://wp.example/wp-json/kizlo/v1/books/dune?_embed=related")
+		expect(fetch.mock.calls[0]?.[0]?.url).toBe("https://wp.example/wp-json/kizlo/v1/books/dune?_embed=related")
 	})
 
 	test("sends per-call headers without letting them reach the request the definition owns", async () => {
 		const fetch = vi.fn<FetchFn>(async () => Response.json({ id: 1 }))
 		vi.stubGlobal("fetch", fetch)
 
-		await client().books.retrieve({ params: { identifier: "dune" } }, { headers: { "X-Kizlo-Guest-Token": "t_1", "X-Kizlo-User-Id": "7" } })
+		await client().books.retrieve({ params: { identifier: "dune" } }, { headers: { "X-Request-Trace": "t_1", "X-Request-Source": "7" } })
 
-		const sent = fetch.mock.calls[0]?.[1]?.headers as Record<string, string>
-		expect(sent["X-Kizlo-Guest-Token"]).toBe("t_1")
-		expect(sent["X-Kizlo-User-Id"]).toBe("7")
+		const sent = new Headers(fetch.mock.calls[0]?.[0]?.headers)
+		expect(sent.get("X-Request-Trace")).toBe("t_1")
+		expect(sent.get("X-Request-Source")).toBe("7")
 		// The headers ride along; the route they ride to is still the definition's.
-		expect(fetch.mock.calls[0]?.[0]).toBe("https://wp.example/wp-json/kizlo/v1/books/dune")
+		expect(fetch.mock.calls[0]?.[0]?.url).toBe("https://wp.example/wp-json/kizlo/v1/books/dune")
 	})
 
 	test("falls through to transport methods the tree does not define", async () => {
@@ -226,7 +236,7 @@ describe("createWordPressClient", () => {
 
 		await wordpress.get("/anything", { base: "/wp-json/wp/v2" })
 
-		expect(fetch.mock.calls[0]?.[0]).toBe("https://wp.example/wp-json/wp/v2/anything")
+		expect(fetch.mock.calls[0]?.[0]?.url).toBe("https://wp.example/wp-json/wp/v2/anything")
 		// Reading a transport method off the proxy must not lose its receiver.
 		expect(wordpress.resolveListMetadata({ page: 1, totalPages: 2, totalItems: 3 })).toMatchObject({ has_next_page: true })
 	})
@@ -250,7 +260,7 @@ describe("createWordPressClient", () => {
 
 /**
  * The tree describes whatever the connected installation serves, and Kizlo's own procedures call fixed
- * paths into it, so a post type with API access switched off takes `postTypes.post` out from under
+ * paths into it, so a post type with API access switched off takes `post_types.post` out from under
  * `post.list`. These resolve to a failure rather than throwing, which is how a request that never
  * left already reports itself.
  */
@@ -272,24 +282,24 @@ describe("an endpoint the tree does not have", () => {
 	})
 
 	test("keeps proxying through an absent branch, so the leaf still names the whole path", async () => {
-		const result = await absent().postTypes.post.list({ query: { status: ["publish"] } })
+		const result = await absent().post_types.post.list({ query: { status: ["publish"] } })
 
 		expect(result.error.code).toBe("rest_no_route")
-		expect(result.error.message).toContain('"postTypes.post.list"')
+		expect(result.error.message).toContain('"post_types.post.list"')
 	})
 
 	test("stays absent to `in`, so a caller can branch on the subtree instead", () => {
 		const wordpress = absent()
 
-		expect("post" in wordpress.postTypes).toBe(false)
+		expect("post" in wordpress.post_types).toBe(false)
 		expect("destroy" in wordpress.books).toBe(false)
 	})
 
 	test("is not a thenable, so awaiting a subtree cannot hang", async () => {
 		// `then` reaching the promise machinery as a function that resolves rather than calls back
 		// would never settle. It stays `undefined`, so the await resolves to the node itself.
-		expect(typeof absent().postTypes.then).toBe("undefined")
-		await expect(Promise.resolve(absent().postTypes)).resolves.toBeDefined()
+		expect(typeof absent().post_types.then).toBe("undefined")
+		await expect(Promise.resolve(absent().post_types)).resolves.toBeDefined()
 	})
 
 	test("leaves the transport reachable, which is the other thing an unknown key can be", async () => {
@@ -298,6 +308,6 @@ describe("an endpoint the tree does not have", () => {
 
 		await absent().get("/anything", { base: "/wp-json/wp/v2" })
 
-		expect(fetch.mock.calls[0]?.[0]).toBe("https://wp.example/wp-json/wp/v2/anything")
+		expect(fetch.mock.calls[0]?.[0]?.url).toBe("https://wp.example/wp-json/wp/v2/anything")
 	})
 })

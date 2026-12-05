@@ -101,6 +101,11 @@ class SettingsNav
     private function systemPages(): array
     {
         return [
+            $this->page('system/auth', 'Auth', '/system/auth', 'shield', [
+                $this->section('provider', 'Identity provider', 'Verify frontend user sessions directly in WordPress. Provider presets configure the same JWT verifier.', 'shield-check'),
+                $this->section('allowed-origins', 'Allowed origins', 'Origins allowed to call the API from a browser. Use exact origins without a trailing slash.', 'globe'),
+                $this->section('captcha', 'CAPTCHA', 'Protect guest comments and contact forms from automated submissions. CAPTCHA works independently of your identity provider. Secrets stay on the WordPress server.', 'shield-check'),
+            ]),
             $this->page('system/uploads', 'Uploads', '/system/uploads', 'upload-simple', [
                 $this->section('allowed-file-types', 'Allowed File Types', 'Let editors upload file types that WordPress blocks by default, such as SVG logos and ICO favicons. Add each type as a file extension and its matching MIME type. Uploaded SVGs are automatically sanitized to remove scripts and other unsafe content. Executable and script types are refused for security.', 'file-arrow-up'),
             ]),

@@ -1,16 +1,16 @@
 import { describe, expectTypeOf, it } from "vitest"
 import type { WPK_Seo } from "./seo/types"
-import type { WP_EndpointData, WP_EndpointInput } from "./wordpress"
+import type { WP_EndpointData, WP_EndpointInput, WP_Schema } from "./wordpress"
 
-type PostItem = WP_EndpointData<"kizlo.postTypes.post.retrieve">
-type PostSeoInput = NonNullable<NonNullable<NonNullable<WP_EndpointInput<"kizlo.postTypes.post.create">["body"]>["kizlo"]>["seo"]>
+type PostItem = WP_EndpointData<"kizlo.post_types.post.retrieve">
+type PostSeoInput = NonNullable<NonNullable<NonNullable<WP_EndpointInput<"kizlo.post_types.post.create">["body"]>["kizlo"]>["seo"]>
 type CategorySeoInput = NonNullable<NonNullable<NonNullable<WP_EndpointInput<"kizlo.taxonomies.category.create">["body"]>["kizlo"]>["seo"]>
 
 type Has<T, K extends PropertyKey> = K extends keyof T ? true : false
 
 describe("per-item SEO", () => {
 	it("reads the resolved block back at kizlo.seo", () => {
-		expectTypeOf<PostItem["kizlo"]["seo"]>().toEqualTypeOf<WPK_Seo>()
+		expectTypeOf<PostItem["kizlo"]["seo"]>().toEqualTypeOf<WP_Schema<"kizlo.seo">>()
 	})
 
 	it("writes the authored overrides at the path it reads them from", () => {

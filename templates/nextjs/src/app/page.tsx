@@ -4,12 +4,16 @@ import Link from "next/link"
 import { client } from "@/lib/kizlo/server"
 
 export async function generateMetadata(): Promise<Metadata> {
-	const { head } = await client.seo.homepage.call()
+	const { head } = await client.kizlo.seo.homepage.retrieve.call()
 	return createPageMetadata(head)
 }
 
 export default async function Home() {
-	const [{ items }, { schema }] = await Promise.all([client.posts.list.call({ query: { perPage: 10 } }), client.seo.homepage.call()])
+	const [posts, seoData] = await Promise.all([
+		client.kizlo.content.post.list.call({ query: { per_page: 10 } }),
+		client.kizlo.seo.homepage.retrieve.call(),
+	])
+	const { schema } = seoData
 
 	const jsonLd = renderJsonLd(schema)
 
@@ -18,15 +22,15 @@ export default async function Home() {
 			{jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} /> : null}
 
 			<h1>Kizlo + Next.js</h1>
-			{items.length === 0 ? (
+			{posts.items.length === 0 ? (
 				<p>
 					No published posts yet. Add one in WordPress (run <code>npx kizlo dev</code> for a local stack), then refresh.
 				</p>
 			) : (
 				<ul>
-					{items.map((post) => (
+					{posts.items.map((post) => (
 						<li key={post.id}>
-							<Link href={`/blog/${post.slug}`}>{post.title ?? "Untitled"}</Link>
+							<Link href={`/blog/${post.slug}`}>{post.title || "Untitled"}</Link>
 						</li>
 					))}
 				</ul>

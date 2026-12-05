@@ -1,7 +1,7 @@
 import { useStore } from "@nanostores/react"
 import apiFetch from "@wordpress/api-fetch"
 import { type BaseSyntheticEvent, useState } from "react"
-import type { FieldValues, UseFormReturn } from "react-hook-form"
+import { type FieldValues, type UseFormReturn, useFormState } from "react-hook-form"
 import { toast } from "sonner"
 import { refreshSettings } from "@/modules/settings/registration/lib"
 import type { Settings, SettingsMap } from "./schema"
@@ -103,10 +103,12 @@ export function useSettingsForm(
 	const slug = typeof slugOrForm === "string" ? slugOrForm : null
 	const form = (slug === null ? slugOrForm : collectionForm) as UseFormReturn<FieldValues, unknown, FieldValues>
 	const save = update as (...args: unknown[]) => Promise<unknown>
+	const { isDirty, dirtyFields } = useFormState({ control: form.control })
 
 	return {
 		isLoading,
-		isDirty: form.formState.isDirty,
+		// Keep subsequent edits visible after a successful save resets the form.
+		isDirty: isDirty || Object.keys(dirtyFields).length > 0,
 		onSubmit: form.handleSubmit(async (data) => {
 			form.clearErrors("root.server")
 			try {

@@ -6,6 +6,8 @@ parameters:
     phpVersion: 80200
     paths:
         - src/php
+    scanDirectories:
+        - ../kizlo/src/php
     scanFiles:
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
         - ../.stubs/kizlo-api.php

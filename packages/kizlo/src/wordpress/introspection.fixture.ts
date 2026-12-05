@@ -1,7 +1,7 @@
 import type { IntrospectionDocument } from "./introspection"
 
 export const INTROSPECTION_FIXTURE: IntrospectionDocument = {
-	version: "1.1",
+	version: "1.2",
 	hash: `sha256:${"a".repeat(64)}`,
 	schemas: {
 		"kizlo.error": {

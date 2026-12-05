@@ -8,44 +8,44 @@ import {
 import { BillingNativeFields } from "./field-projections"
 
 export const Totals = z.object({
-	discountTotal: z.number(),
-	discountTaxTotal: z.number(),
-	shippingTotal: z.number(),
-	shippingTaxTotal: z.number(),
-	feeTotal: z.number(),
-	feeTaxTotal: z.number(),
-	taxTotal: z.number(),
+	discount_total: z.number(),
+	discount_tax_total: z.number(),
+	shipping_total: z.number(),
+	shipping_tax_total: z.number(),
+	fee_total: z.number(),
+	fee_tax_total: z.number(),
+	tax_total: z.number(),
 	total: z.number(),
 })
 
 export const ItemTotals = z.object({
-	unitPrice: z.number(),
-	grossAmount: z.number(),
-	discountAmount: z.number(),
-	discountTaxAmount: z.number(),
-	netAmount: z.number(),
-	taxAmount: z.number(),
+	unit_price: z.number(),
+	gross_amount: z.number(),
+	discount_amount: z.number(),
+	discount_tax_amount: z.number(),
+	net_amount: z.number(),
+	tax_amount: z.number(),
 	total: z.number(),
 })
 
 export const ShippingAddress = z.object({
-	additionalFields: AddressAdditionalFieldsSchema.optional(),
-	firstName: z.string(),
-	lastName: z.string(),
+	additional_fields: AddressAdditionalFieldsSchema.optional(),
+	first_name: z.string(),
+	last_name: z.string(),
 	phone: z.string(),
 	company: z.string().optional(),
-	address1: z.string(),
-	address2: z.string().optional(),
+	address_1: z.string(),
+	address_2: z.string().optional(),
 	city: z.string(),
 	postcode: z.string(),
 	state: z.string(),
 	country: z.string(),
 })
-export type ShippingAddress = Omit<z.infer<typeof ShippingAddress>, "additionalFields"> & { additionalFields?: AddressAdditionalFields }
+export type ShippingAddress = Omit<z.infer<typeof ShippingAddress>, "additional_fields"> & { additional_fields?: AddressAdditionalFields }
 
 export const BillingAddress = ShippingAddress.extend({
 	email: z.string(),
 	...BillingNativeFields,
-	additionalFields: BillingAdditionalFieldsSchema.optional(),
+	additional_fields: BillingAdditionalFieldsSchema.optional(),
 })
-export type BillingAddress = Omit<z.infer<typeof BillingAddress>, "additionalFields"> & { additionalFields?: BillingAdditionalFields }
+export type BillingAddress = Omit<z.infer<typeof BillingAddress>, "additional_fields"> & { additional_fields?: BillingAdditionalFields }
