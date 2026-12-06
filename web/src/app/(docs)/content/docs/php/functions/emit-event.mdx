@@ -35,18 +35,39 @@ kizlo_emit_event('review.created', [
 ]);
 ```
 
-Handle it in your app with a typed [`createEventHandler`](/docs/reference/functions/create-event-handler). Declare
-the matching `type` and `data` schema, and the payload is typed end to end:
+## Register an event
+
+Declare the payload in the plugin that emits it, then run `kizlo generate`. Core and plugin event contracts share the API introspection document.
+
+```php title="wp-content/plugins/your-plugin/inventory.php"
+kizlo_register_event([
+    'type' => 'inventory.changed',
+    'data' => [
+        'type' => 'object',
+        'properties' => [
+            'product_id' => ['type' => 'integer', 'required' => true],
+            'quantity' => ['type' => 'integer', 'required' => true],
+        ],
+    ],
+]);
+
+// Emit after init priority 0, when the delivery store exists.
+kizlo_emit_event('inventory.changed', ['product_id' => 42, 'quantity' => 8]);
+```
+
+`type` uses dotted snake_case. `data` accepts the [introspection schema vocabulary](/docs/concepts/introspection), including references to registered schemas. Conflicting declarations and unresolved references are reported in introspection and excluded from generation.
+
+## Handle the generated contract
+
+Select the generated descriptor inside a server integration. Its payload is typed and validated by the receiver:
 
 ```ts
-createEventHandler(
-  [{ types: ["review.created"], data: z.object({ review_id: z.number(), rating: z.number() }) }],
-  async (event) => {
-    if (event?.type !== "review.created") return
-    event.data.rating // typed
-  },
-)
+createEventHandler(eventIntrospection["inventory.changed"], async (event) => {
+  await updateStock(event.data.product_id, event.data.quantity)
+})
 ```
+
+Import `eventIntrospection` from your generated module and `createEventHandler` from `kizlo/server`. See [handler registration](/docs/reference/functions/create-event-handler) for client setup and failure policies. Unregistered legacy events can still be delivered, but are not included in the generated map.
 
 <Callout>
   `kizlo_emit_event` wraps the underlying `\Kizlo\Modules\Webhook\Webhook::sendEvent()` method. Use whichever

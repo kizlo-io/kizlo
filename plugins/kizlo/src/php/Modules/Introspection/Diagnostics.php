@@ -32,7 +32,7 @@ class Diagnostics
      *
      * @var array<int, string>
      */
-    private const LOCATION_KEYS = ['schema_id', 'api_id', 'namespace', 'path', 'operation', 'pointer', 'keyword'];
+    private const LOCATION_KEYS = ['schema_id', 'event_type', 'api_id', 'namespace', 'path', 'operation', 'pointer', 'keyword'];
 
     /**
      * A contribution had to be dropped. Whatever it described has no type.
@@ -114,8 +114,8 @@ class Diagnostics
             $x = self::dataOf($a);
             $y = self::dataOf($b);
 
-            return [$a['type'] === self::WARNING, $x['schema_id'] ?? '', $x['api_id'] ?? '', $x['path'] ?? '', $x['operation'] ?? '', $x['pointer'] ?? '', $a['message']]
-                <=> [$b['type'] === self::WARNING, $y['schema_id'] ?? '', $y['api_id'] ?? '', $y['path'] ?? '', $y['operation'] ?? '', $y['pointer'] ?? '', $b['message']];
+            return [$a['type'] === self::WARNING, $x['schema_id'] ?? '', $x['event_type'] ?? '', $x['api_id'] ?? '', $x['path'] ?? '', $x['operation'] ?? '', $x['pointer'] ?? '', $a['message']]
+                <=> [$b['type'] === self::WARNING, $y['schema_id'] ?? '', $y['event_type'] ?? '', $y['api_id'] ?? '', $y['path'] ?? '', $y['operation'] ?? '', $y['pointer'] ?? '', $b['message']];
         });
 
         return $entries;

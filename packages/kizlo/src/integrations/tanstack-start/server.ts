@@ -1,5 +1,6 @@
 export * from "./api"
-export * from "./integration"
+export { startCookies } from "./cookies"
+export { tanstackStart } from "./integration"
 export * from "./manifest"
 export * from "./metadata"
 export * from "./robots"

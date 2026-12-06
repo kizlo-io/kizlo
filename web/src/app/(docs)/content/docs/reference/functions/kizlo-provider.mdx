@@ -24,9 +24,7 @@ on the client itself, so its identity survives re-renders of the surrounding tre
 Import the client in the same client module that mounts the provider. A Server Component cannot hand it down as a
 prop: props crossing the server boundary have to be serialisable, and the client is a tree of functions.
 
-Mounting without a client throws. `ActiveKizloClient` falls back to `any` in a project whose barrel registers
-nothing, so a missing client is not always a type error, and it would otherwise surface as a `TypeError` inside
-the first request.
+Import the generated browser module to register the exact client type. Missing generation cannot make the hook callable on `any`.
 
 ### `children`
 
@@ -35,29 +33,21 @@ server components cannot read context.
 
 ## Examples
 
-Mount it in a client boundary and render it around the app:
+Mount it around browser-only UI. Create the browser client after hydration; keep server-rendered content outside this subtree:
 
 ```tsx title="src/app/providers.tsx"
 "use client"
 
 import { KizloProvider } from "kizlo/react"
-import { client } from "@/lib/kizlo/client"
+import { useEffect, useState } from "react"
+import { getBrowserClient } from "@/lib/kizlo/client"
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  const [client, setClient] = useState<ReturnType<typeof getBrowserClient> | null>(null)
+  useEffect(() => { setClient(getBrowserClient()) }, [])
+  if (!client) return null
   return <KizloProvider client={client}>{children}</KizloProvider>
 }
 ```
 
-```tsx title="src/app/layout.tsx"
-import { Providers } from "./providers"
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en">
-      <body>
-        <Providers>{children}</Providers>
-      </body>
-    </html>
-  )
-}
-```
+SSR content uses `createServerClient` separately. This provider delays only its browser-only subtree until hydration.

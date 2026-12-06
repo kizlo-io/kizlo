@@ -28,6 +28,6 @@
 	"persistedValue": "PICKUP-42",
 	"errorCode": "CHECKOUT_VALIDATION_FAILED",
 	"serverErrorFields": { "additional_fields": "Pickup reference is required" },
-	"serverErrorTargetPath": ["additionalFields"],
-	"targetPath": ["additionalFields", "qa/pickup-reference"]
+	"serverErrorTargetPath": ["additional_fields"],
+	"targetPath": ["additional_fields", "qa/pickup-reference"]
 }

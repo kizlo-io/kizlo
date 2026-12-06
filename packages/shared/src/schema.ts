@@ -146,6 +146,7 @@ export const Cookie = z.object({
 export type Cookie = z.infer<typeof Cookie>
 
 export const CookieOptions = z.object({
+	maxAge: z.number().int().optional(),
 	expires: z.date().optional(),
 	domain: z.string().optional(),
 	path: z.string().optional(),

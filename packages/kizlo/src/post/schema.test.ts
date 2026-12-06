@@ -7,10 +7,10 @@ test("ListPostInput coerces a bad page to 1 instead of throwing", () => {
 	expect(ListPostInput.parse({ page: "3" })).toEqual({ page: 3 })
 })
 
-test("ListPostInput drops an out-of-range perPage instead of throwing", () => {
-	expect(ListPostInput.parse({ perPage: 500 })).toEqual({})
-	expect(ListPostInput.parse({ perPage: 0 })).toEqual({})
-	expect(ListPostInput.parse({ perPage: "20" })).toEqual({ perPage: 20 })
+test("ListPostInput drops an out-of-range per_page instead of throwing", () => {
+	expect(ListPostInput.parse({ per_page: 500 })).toEqual({})
+	expect(ListPostInput.parse({ per_page: 0 })).toEqual({})
+	expect(ListPostInput.parse({ per_page: "20" })).toEqual({ per_page: 20 })
 })
 
 test("ListPostInput drops an unknown orderby but keeps a valid one", () => {
@@ -20,7 +20,7 @@ test("ListPostInput drops an unknown orderby but keeps a valid one", () => {
 
 test("ListPostInput drops a filter with an uncoercible value", () => {
 	expect(ListPostInput.parse({ author: ["x", 2] })).toEqual({})
-	expect(ListPostInput.parse({ searchColumns: ["post_title", "nope"] })).toEqual({})
+	expect(ListPostInput.parse({ search_columns: ["post_title", "nope"] })).toEqual({})
 })
 
 test("ListPostInput coerces booleans and arrayable numbers", () => {
@@ -30,5 +30,5 @@ test("ListPostInput coerces booleans and arrayable numbers", () => {
 })
 
 test("ListPostInput never throws on a fully invalid query", () => {
-	expect(() => ListPostInput.parse({ page: -3, perPage: 9999, orderby: "nope", author: ["bad"], sticky: "maybe" })).not.toThrow()
+	expect(() => ListPostInput.parse({ page: -3, per_page: 9999, orderby: "nope", author: ["bad"], sticky: "maybe" })).not.toThrow()
 })

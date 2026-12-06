@@ -1,37 +1,10 @@
-import { arrayable, MediaImage, NumberLike } from "@kizlo/shared"
+import { arrayable, NumberLike } from "@kizlo/shared"
 import z from "zod/v4"
-import { ListMetadata, ListOrder } from "../shared/schema"
-
-// ====================================================
-// COMMENT
-// ====================================================
-
-export const CommentAuthorRef = z.object({
-	id: z.number(),
-	name: z.string(),
-	avatarUrl: z.string().nullable(),
-})
-export type CommentAuthorRef = z.infer<typeof CommentAuthorRef>
-
-export const CommentPostRef = z.object({
-	id: z.number(),
-	slug: z.string(),
-	title: z.string(),
-	image: MediaImage.nullable(),
-})
-export type CommentPostRef = z.infer<typeof CommentPostRef>
-
-export const Comment = z.object({
-	id: z.number(),
-	parentId: z.number(),
-	author: CommentAuthorRef.nullable(),
-	content: z.string(),
-	post: CommentPostRef,
-	replyCount: z.number(),
-	postedAt: z.number(),
-	isApproved: z.boolean(),
-})
-export type Comment = z.infer<typeof Comment>
+import { ListOrder } from "../shared/schema"
+import type { WP_Schema } from "../wordpress/types"
+export type CommentAuthorRef = WP_Schema<"kizlo.final.comment_author_ref">
+export type CommentPostRef = WP_Schema<"kizlo.final.comment_post_ref">
+export type Comment = WP_Schema<"kizlo.final.comment">
 
 // ====================================================
 // RETRIEVE
@@ -49,16 +22,16 @@ export type GetCommentInputOut = z.output<typeof GetCommentInput>
 // ====================================================
 
 export const COMMENT_LIST_ORDER_BYS = ["date", "id", "include", "post", "parent"] as const
-export const CommentListOrderBy = z.enum(COMMENT_LIST_ORDER_BYS)
-export type CommentListOrderBy = z.infer<typeof CommentListOrderBy>
+const CommentListOrderBy = z.enum(COMMENT_LIST_ORDER_BYS)
+export type CommentListOrderBy = WP_Schema<"kizlo.final.comment_list_order_by">
 
 export const ListCommentInput = z.object({
 	page: NumberLike.optional(),
-	perPage: NumberLike.optional(),
+	per_page: NumberLike.optional(),
 	search: z.string().optional(),
 	after: z.iso.datetime().optional(),
 	author: arrayable(NumberLike).optional(),
-	authorExclude: arrayable(NumberLike).optional(),
+	author_exclude: arrayable(NumberLike).optional(),
 	before: z.iso.datetime().optional(),
 	exclude: arrayable(NumberLike).optional(),
 	include: arrayable(NumberLike).optional(),
@@ -66,27 +39,25 @@ export const ListCommentInput = z.object({
 	order: ListOrder.optional(),
 	orderby: CommentListOrderBy.optional(),
 	parent: arrayable(NumberLike).optional(),
-	parentExclude: arrayable(NumberLike).optional(),
+	parent_exclude: arrayable(NumberLike).optional(),
 	post: arrayable(NumberLike).optional(),
 	password: z.string().optional(),
 })
 export type ListCommentInput = z.input<typeof ListCommentInput>
 export type ListCommentInputOut = z.output<typeof ListCommentInput>
-
-export const CommentList = z.object({ items: z.array(Comment), meta: ListMetadata })
-export type CommentList = z.infer<typeof CommentList>
+export type CommentList = WP_Schema<"kizlo.final.comment_list">
 
 // ====================================================
 // SUBMIT
 // ====================================================
 
 export const SubmitCommentInput = z.object({
-	postId: z.number(),
-	parentId: z.number().optional(),
+	post_id: z.number(),
+	parent_id: z.number().optional(),
 	content: z.string(),
-	authorEmail: z.email().optional(),
-	authorName: z.string().optional(),
-	authorUrl: z.url().optional(),
-	captchaToken: z.string().optional(),
+	author_email: z.email().optional(),
+	author_name: z.string().optional(),
+	author_url: z.url().optional(),
+	captcha_token: z.string().optional(),
 })
 export type SubmitCommentInput = z.infer<typeof SubmitCommentInput>

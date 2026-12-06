@@ -1,18 +1,2 @@
-import z from "zod/v4"
-
-export const CaptchaInput = z.object({
-	captchaToken: z.string(),
-})
-export type CaptchaInput = z.infer<typeof CaptchaInput>
-
-export const SubmitFormResult = z.object({
-	message: z.string(),
-	success: z.boolean(),
-	invalidFields: z.array(
-		z.object({
-			field: z.string(),
-			message: z.string(),
-		}),
-	),
-})
-export type SubmitFormResult = z.infer<typeof SubmitFormResult>
+import type { WP_EndpointData } from "kizlo"
+export type SubmitFormResult = WP_EndpointData<"cf7.forms.submit">

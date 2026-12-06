@@ -114,6 +114,40 @@ class WooCommerceRoutesTest extends TestCase
         }
     }
 
+    public function test_browser_checkout_contract_retains_native_conflict_and_authentication_errors(): void
+    {
+        $document = $this->document();
+        $operation = $document['apis']['woocommerce.kizlo.checkout']['paths']['/woocommerce/checkout']['create'];
+        $this->assertSame('custom', $operation['access']);
+        $this->assertContains('woocommerce_rest_checkout_total_mismatch', $operation['errors']);
+        $this->assertContains('kizlo_invalid_token', $operation['errors']);
+        $this->assertContains('invalid_param', $operation['errors']);
+        $this->assertContains('kizlo_rest_unauthorized', $operation['errors']);
+        $this->assertArrayHasKey('409', $operation['responses']);
+        $this->assertArrayHasKey('503', $operation['responses']);
+    }
+
+    public function test_final_storefront_operations_are_kizlo_routes_and_native_routes_stay_server_only(): void
+    {
+        $document = $this->document();
+        foreach (['cart', 'cart.add_item', 'cart.update_customer', 'checkout', 'order', 'products', 'products.collection_data'] as $id) {
+            $api = $document['apis']['woocommerce.kizlo.' . $id];
+            $this->assertSame(KIZLO_API_NAMESPACE, $api['namespace']);
+            foreach ($api['paths'] as $path => $operations) {
+                $this->assertStringStartsWith('/woocommerce/', $path);
+                foreach ($operations as $operation) {
+                    $this->assertSame(str_starts_with($id, 'products') ? 'public' : 'custom', $operation['access']);
+                }
+            }
+        }
+        foreach ($document['apis'] as $api) {
+            if ($api['namespace'] !== WooCommerceNamespaces::STORE) continue;
+            foreach ($api['paths'] as $operations) {
+                foreach ($operations as $operation) $this->assertArrayNotHasKey('access', $operation);
+            }
+        }
+    }
+
     public function test_the_suite_boots_with_woocommerce_and_its_store_api(): void
     {
         $this->assertTrue(defined('KIZLO_WOOCOMMERCE_VERSION'));

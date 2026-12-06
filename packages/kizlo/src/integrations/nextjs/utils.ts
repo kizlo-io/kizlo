@@ -1,28 +1,30 @@
-import { KizloError } from "../../shared/error"
+import { cookies, headers } from "next/headers"
+import type { HeadersAdapter } from "../../adapters/headers"
 import type { CookiesAdapter } from "../../shared/types"
+
+export function createNextHeadersInterface(): HeadersAdapter {
+	return {
+		getAll: () => headers(),
+	}
+}
 
 export function createNextCookiesInterface(): CookiesAdapter {
 	return {
+		getScope: () => cookies(),
+		isSecure: () => process.env.NODE_ENV === "production",
 		getAll: async () => {
-			const cookies = (await import("next/headers")).cookies
 			const cookie = await cookies()
 			return cookie.getAll()
 		},
 		setAll: async (cookieList) => {
-			const cookies = (await import("next/headers")).cookies
 			const cookieJar = await cookies()
 
-			try {
-				for (const cookie of cookieList) cookieJar.set(cookie.name, cookie.value, cookie.options)
-			} catch {}
+			for (const cookie of cookieList) cookieJar.set(cookie.name, cookie.value, cookie.options)
 		},
-		deleteAll: async (cookieList) => {
-			const cookies = (await import("next/headers")).cookies
+		delete_all: async (cookieList) => {
 			const cookieJar = await cookies()
 
-			try {
-				for (const cookie of cookieList) cookieJar.delete({ name: cookie.name, ...cookie.options })
-			} catch {}
+			for (const cookie of cookieList) cookieJar.delete({ name: cookie.name, ...cookie.options })
 		},
 	}
 }
@@ -43,14 +45,4 @@ export function createCachedTextRoute(handler: (request: Request) => Promise<Res
 
 		return new Response(await getBody(), { headers: { "Content-Type": contentType } })
 	}
-}
-
-export function getServerBaseUrl() {
-	const baseUrl = process.env.NEXT_PUBLIC_KIZLO_BASE_URL
-	if (!baseUrl) {
-		throw new KizloError("MISSING_ENV_VARIABLE", {
-			message: "Please define NEXT_PUBLIC_KIZLO_BASE_URL in your .env file.",
-		})
-	}
-	return baseUrl
 }

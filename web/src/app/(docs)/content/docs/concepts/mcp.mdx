@@ -46,11 +46,11 @@ An agent works through them in that order: search for a route, describe it, call
 
 Search covers more than route names. It indexes paths, namespaces, summaries, descriptions, error codes, and the
 property names inside a route's arguments and responses, so "create product custom fields" finds
-`kizlo.settings.postTypes.update` without anyone knowing to look there. Each result names the evidence that
+`kizlo.settings.post_types.update` without anyone knowing to look there. Each result names the evidence that
 selected it, so an agent can tell a route matched on its own name from one that matched on a field buried in a
 response.
 
-Route names match the [client](/docs/concepts/client) you write against, so `kizlo.postTypes.book.list` is the same
+Route names match the [client](/docs/concepts/client) you write against, so `kizlo.post_types.book.list` is the same
 route in a tool result and in your code.
 
 Routes come from the same [introspection](/docs/concepts/introspection) document the contract watcher already

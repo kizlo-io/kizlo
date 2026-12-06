@@ -3,7 +3,7 @@ import { createWordPressClient, wpEndpoint } from "./endpoint"
 import { WordPressTransport } from "./transport"
 import type { WP_EndpointDefinition, WP_Result } from "./types"
 
-type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+type FetchFn = (input: Request, init?: RequestInit) => Promise<Response>
 
 const credentials = { url: "https://wp.example", username: "admin", password: "secret" }
 
@@ -19,6 +19,7 @@ function call<TData = unknown, TError extends string = never>(
 
 function definition(overrides: Partial<WP_EndpointDefinition> = {}): WP_EndpointDefinition {
 	return {
+		access: "admin",
 		namespace: "kizlo/v1",
 		path: "/books",
 		method: "GET",
@@ -43,11 +44,12 @@ describe("generated endpoints", () => {
 		})
 
 		expect(result.data).toEqual({ id: 1 })
-		const [url, init] = fetch.mock.calls[0] ?? []
-		const headers = init?.headers as Record<string, string> | undefined
+		const init = fetch.mock.calls[0]?.[0]
+		const url = init?.url
+		const headers = init?.headers
 		expect(url).toBe("https://wp.example/wp-json/kizlo/v1/books/dune%20messiah?page=2")
 		expect(init?.method).toBe("GET")
-		expect(headers?.authorization).toMatch(/^Basic /)
+		expect(new Headers(headers).get("authorization")).toMatch(/^Basic /)
 	})
 
 	/**
@@ -63,7 +65,7 @@ describe("generated endpoints", () => {
 
 		await call(definition({ namespace: "wc/store/v1", path: "/cart" }), {})
 
-		expect(fetch.mock.calls[0]?.[0]).toBe("https://wp.example/wp-json/wc/store/v1/cart")
+		expect(fetch.mock.calls[0]?.[0]?.url).toBe("https://wp.example/wp-json/wc/store/v1/cart")
 	})
 
 	/** The escape hatch an integration reaches for, so a context it asks for by hand still arrives. */
@@ -73,7 +75,7 @@ describe("generated endpoints", () => {
 
 		await call(definition(), { query: { context: "edit" } })
 
-		expect(fetch.mock.calls[0]?.[0]).toBe("https://wp.example/wp-json/kizlo/v1/books?context=edit")
+		expect(fetch.mock.calls[0]?.[0]?.url).toBe("https://wp.example/wp-json/kizlo/v1/books?context=edit")
 	})
 
 	test("keeps the path parameter out of the JSON request body", async () => {
@@ -90,11 +92,12 @@ describe("generated endpoints", () => {
 			{ params: { id: 7 }, body: { title: "Dune" } },
 		)
 
-		const [url, init] = fetch.mock.calls[0] ?? []
-		const headers = init?.headers as Record<string, string> | undefined
+		const init = fetch.mock.calls[0]?.[0]
+		const url = init?.url
+		const headers = init?.headers
 		expect(url).toBe("https://wp.example/wp-json/kizlo/v1/books/7")
-		expect(init?.body).toBe('{"title":"Dune"}')
-		expect(headers?.["Content-Type"]).toBe("application/json")
+		expect(await init?.clone().text()).toBe('{"title":"Dune"}')
+		expect(new Headers(headers).get("Content-Type")).toBe("application/json")
 	})
 
 	test("serializes multipart and URL-encoded request bodies", async () => {
@@ -103,18 +106,18 @@ describe("generated endpoints", () => {
 		await call(definition({ method: "POST", requestContentType: "multipart/form-data" }), {
 			body: { title: "Dune", cover: new Blob(["cover"]), tags: ["sci-fi", "classic"] },
 		})
-		const multipart = fetch.mock.calls[0]?.[1]?.body
-		const multipartHeaders = fetch.mock.calls[0]?.[1]?.headers as Record<string, string> | undefined
+		const multipart = await fetch.mock.calls[0]?.[0]?.clone().formData()
+		const multipartHeaders = fetch.mock.calls[0]?.[0]?.headers
 		expect(multipart).toBeInstanceOf(FormData)
 		expect([...(multipart as FormData).keys()]).toEqual(["title", "cover", "tags[0]", "tags[1]"])
-		expect(multipartHeaders?.["Content-Type"]).toBeUndefined()
+		expect(new Headers(multipartHeaders).get("Content-Type")).toMatch(/^multipart\/form-data; boundary=/)
 
 		await call(definition({ method: "PATCH", requestContentType: "application/x-www-form-urlencoded" }), {
 			body: { title: "Dune", tags: ["sci-fi", "classic"] },
 		})
-		expect(String(fetch.mock.calls[1]?.[1]?.body)).toBe("title=Dune&tags=sci-fi%2Cclassic")
-		const urlEncodedHeaders = fetch.mock.calls[1]?.[1]?.headers as Record<string, string> | undefined
-		expect(urlEncodedHeaders?.["Content-Type"]).toBe("application/x-www-form-urlencoded")
+		expect(await fetch.mock.calls[1]?.[0]?.clone().text()).toBe("title=Dune&tags=sci-fi%2Cclassic")
+		const urlEncodedHeaders = fetch.mock.calls[1]?.[0]?.headers
+		expect(new Headers(urlEncodedHeaders).get("Content-Type")).toBe("application/x-www-form-urlencoded")
 	})
 
 	test("parses declared JSON, text, binary, empty, and WordPress error responses", async () => {
@@ -173,7 +176,7 @@ describe("generated endpoints", () => {
 
 describe("trusted client IP forwarding", () => {
 	test.each(["203.0.113.10", "2001:db8::1"])("forwards %s while preserving request data", async (ip) => {
-		const fetch = vi.fn<FetchFn>(async (_url, init) => {
+		const fetch = vi.fn<FetchFn>(async (init) => {
 			if (init?.redirect === "error") throw new TypeError('Invalid redirect value, must be one of "follow" or "manual"')
 			return Response.json({ ok: true })
 		})
@@ -186,13 +189,13 @@ describe("trusted client IP forwarding", () => {
 			signal: controller.signal,
 		})
 		expect(result).toMatchObject({ status: 200, data: { ok: true }, error: null })
-		const init = fetch.mock.calls[0]?.[1]
+		const init = fetch.mock.calls[0]?.[0]
 		const headers = new Headers(init?.headers)
 		expect(headers.get("x-real-ip")).toBe(ip)
 		expect(headers.get("authorization")).toBe(`Basic ${btoa("admin:secret")}`)
 		expect(headers.get("cart-token")).toBe("guest-cart")
 		expect(headers.has("cookie")).toBe(false)
-		expect(init?.body).toBe(JSON.stringify({ id: 42, quantity: 2 }))
+		expect(await init?.clone().text()).toBe(JSON.stringify({ id: 42, quantity: 2 }))
 		expect(init?.redirect).toBe("manual")
 		controller.abort()
 		expect(init?.signal?.aborted).toBe(true)
@@ -215,10 +218,10 @@ describe("trusted client IP forwarding", () => {
 			expect(result).toMatchObject({ status: 0, data: null, error: { code: "unknown_error" } })
 			expect(result.error?.message).toMatch(/redirect/i)
 			expect(fetch).toHaveBeenCalledExactlyOnceWith(
-				"https://wp.example/wp-json/kizlo/v1/settings",
-				expect.objectContaining({ redirect: "manual" }),
+				expect.objectContaining({ url: "https://wp.example/wp-json/kizlo/v1/settings", redirect: "manual" }),
+				undefined,
 			)
-			expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get("x-real-ip")).toBe("203.0.113.10")
+			expect(new Headers(fetch.mock.calls[0]?.[0]?.headers).get("x-real-ip")).toBe("203.0.113.10")
 			expect(onResponse).not.toHaveBeenCalled()
 			expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ status: 0 }))
 			expect(response.bodyUsed).toBe(true)
@@ -241,8 +244,8 @@ describe("trusted client IP forwarding", () => {
 		await new WordPressTransport({ credentials, getClientIp: () => ip }).get("wp-json/kizlo/v1/settings", {
 			headers: { "X-Real-Ip": "spoofed" },
 		})
-		expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).has("x-real-ip")).toBe(false)
-		expect(fetch.mock.calls[0]?.[1]?.redirect).toBeUndefined()
+		expect(new Headers(fetch.mock.calls[0]?.[0]?.headers).has("x-real-ip")).toBe(false)
+		expect(fetch.mock.calls[0]?.[0]?.redirect).toBe("error")
 	})
 
 	test("does not forward when disabled or resolve an IP for another origin", async () => {
@@ -252,7 +255,7 @@ describe("trusted client IP forwarding", () => {
 		const getClientIp = vi.fn(() => "203.0.113.10")
 		await new WordPressTransport({ credentials, getClientIp }).get("https://other.example/api", {})
 		expect(getClientIp).not.toHaveBeenCalled()
-		for (const [, init] of fetch.mock.calls) expect(new Headers(init?.headers).has("x-real-ip")).toBe(false)
+		for (const [init] of fetch.mock.calls) expect(new Headers(init?.headers).has("x-real-ip")).toBe(false)
 	})
 
 	test("reports resolver failures through the existing transport error result", async () => {
@@ -311,7 +314,7 @@ describe("caller-owned cancellation", () => {
 		const transport = new WordPressTransport({ credentials, getClientIp: async () => "203.0.113.10" })
 		const result = await transport.get("wp-json/kizlo/v1/settings", {})
 		expect(result.error).toBeNull()
-		expect(fetch.mock.calls[0]?.[1]).not.toHaveProperty("signal")
+		expect(fetch.mock.calls[0]?.[1]?.signal).toBeUndefined()
 		expect(timeout).not.toHaveBeenCalled()
 	})
 
@@ -342,8 +345,7 @@ describe("caller-owned cancellation", () => {
 			},
 		})
 		await transport.get("wp-json/kizlo/v1/settings", { signal: controller.signal })
-		const listener = add.mock.calls[0]?.[1]
-		expect(listener).toBeTypeOf("function")
-		expect(remove).toHaveBeenCalledWith("abort", listener)
+		expect(remove).toHaveBeenCalledWith("abort", expect.any(Function))
+		for (const [, listener] of remove.mock.calls) expect(add).toHaveBeenCalledWith("abort", listener, { once: true })
 	})
 })

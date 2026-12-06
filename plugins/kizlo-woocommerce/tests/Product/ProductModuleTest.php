@@ -3,6 +3,9 @@
 namespace Kizlo\WooCommerce\Tests\Product;
 
 use WP_Post;
+use WP_REST_Request;
+use Kizlo\Modules\Preview\PreviewModule;
+use Kizlo\Modules\Settings\Site\SiteSettings;
 use Kizlo\Modules\CustomFields\CustomFieldsStore;
 use Kizlo\Modules\CustomFields\FieldDefinitions;
 use Kizlo\Modules\Settings\PostType\PostTypeSettings;
@@ -25,6 +28,41 @@ class ProductModuleTest extends TestCase
         $product_object = null;
 
         parent::tearDown();
+    }
+
+    public function test_the_final_product_api_verifies_preview_proof_without_exposing_other_drafts(): void
+    {
+        (new SiteSettings())->setData(['secret' => 'product-preview-test-secret'])->save();
+        $original = new WC_Product_Simple();
+        $original->set_name('Original draft');
+        $original->set_status('draft');
+        $original->set_regular_price('12');
+        $original->save();
+        $preview = new WC_Product_Simple();
+        $preview->set_name('Signed product preview');
+        $preview->set_regular_price('15');
+        $preview->save();
+        wp_update_post(['ID' => $preview->get_id(), 'post_status' => 'kizlo_preview', 'post_parent' => $original->get_id()]);
+        $url = (new PreviewModule())->getPreviewUrl(get_post($original->get_id()), get_post($preview->get_id()));
+        parse_str(parse_url($url, PHP_URL_QUERY), $params);
+        $this->bootRestServer();
+        wp_set_current_user(0);
+        $path = '/kizlo/v1/woocommerce/products/' . $original->get_id();
+        $this->assertSame(404, rest_do_request(new WP_REST_Request('GET', $path))->get_status());
+        $request = new WP_REST_Request('GET', $path);
+        $request->set_param('preview_token', $params['preview_token']);
+        $response = rest_do_request($request);
+        $this->assertSame(200, $response->get_status(), wp_json_encode($response->get_data()));
+        $this->assertSame($preview->get_id(), $response->get_data()['id']);
+        $this->assertSame('private, no-store', $response->get_headers()['Cache-Control']);
+        foreach ([$params['preview_token'] . 'tampered', 'invalid'] as $token) {
+            $request = new WP_REST_Request('GET', $path);
+            $request->set_param('preview_token', $token);
+            $this->assertSame(404, rest_do_request($request)->get_status());
+        }
+        $request = new WP_REST_Request('GET', '/kizlo/v1/woocommerce/products/' . $preview->get_id());
+        $request->set_param('preview_token', $params['preview_token']);
+        $this->assertSame(404, rest_do_request($request)->get_status());
     }
 
     public function test_the_shipping_field_loads_sanitizes_and_clears_the_product_hs_code(): void

@@ -1,4 +1,4 @@
-import type { Icon } from "@phosphor-icons/react"
+import { CheckCircleIcon, type Icon } from "@phosphor-icons/react"
 import { RadioControl } from "@wordpress/components"
 import { cn } from "@/shared/lib/utils"
 import { type FieldDescMode, FieldLabel } from "./field-label"
@@ -42,6 +42,7 @@ export function Radio({ ...props }: RadioProps) {
 
 export interface RadioCardOption extends RadioOption {
 	icon?: Icon
+	logo?: string
 }
 
 export interface RadioCardsProps {
@@ -93,9 +94,21 @@ export function RadioCards({ columns = 2, ...props }: RadioCardsProps) {
 								props.children(option, selected)
 							) : (
 								<>
-									{OptionIcon ? <OptionIcon className={cn("size-6 text-neutral-500", selected && "text-primary")} weight="thin" /> : null}
+									{selected && <CheckCircleIcon className="absolute top-3 right-3 size-5 text-primary" weight="fill" aria-hidden="true" />}
+									{option.logo || OptionIcon ? (
+										<div
+											className="flex size-12 items-center justify-center rounded-md border border-neutral-200 bg-white"
+											aria-hidden="true"
+										>
+											{option.logo ? (
+												<img src={option.logo} alt="" className="size-7 object-contain" />
+											) : OptionIcon ? (
+												<OptionIcon className={cn("size-7 text-neutral-500", selected && "text-primary")} weight="thin" />
+											) : null}
+										</div>
+									) : null}
 
-									<div>
+									<div className="pr-6">
 										<h3 className="my-0 font-medium text-neutral-900 text-sm">{option.label}</h3>
 										{option.desc ? <p className="my-0 text-neutral-500 text-sm leading-relaxed">{option.desc}</p> : null}
 									</div>

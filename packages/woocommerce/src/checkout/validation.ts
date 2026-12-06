@@ -4,7 +4,7 @@ import { BillingFieldProjections, isExcludedRegisteredField } from "../field-pro
 
 export const CheckoutRegisteredFieldReference = z.object({
 	id: z.string().min(1),
-	bucket: z.enum(["billingAddress", "shippingAddress", "additionalFields"]).nullable(),
+	bucket: z.enum(["billing_address", "shipping_address", "additional_fields"]).nullable(),
 })
 export type CheckoutRegisteredFieldReference = z.infer<typeof CheckoutRegisteredFieldReference>
 
@@ -32,9 +32,9 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 function qualifiedPath(name: string): string[] | undefined {
 	for (const [wire, sdk] of [
-		["billing_address", "billingAddress"],
-		["shipping_address", "shippingAddress"],
-		["additional_fields", "additionalFields"],
+		["billing_address", "billing_address"],
+		["shipping_address", "shipping_address"],
+		["additional_fields", "additional_fields"],
 	] as const) {
 		for (const prefix of [wire, sdk]) {
 			if (name === prefix) return [wire]
@@ -58,9 +58,9 @@ function qualifiedPath(name: string): string[] | undefined {
 }
 
 function sdkBucket(value: string | undefined): CheckoutRegisteredFieldReference["bucket"] {
-	if (value === "billing_address" || value === "billingAddress") return "billingAddress"
-	if (value === "shipping_address" || value === "shippingAddress") return "shippingAddress"
-	if (value === "additional_fields" || value === "additionalFields") return "additionalFields"
+	if (value === "billing_address") return "billing_address"
+	if (value === "shipping_address") return "shipping_address"
+	if (value === "additional_fields") return "additional_fields"
 	return null
 }
 
@@ -82,11 +82,11 @@ function childPath(path: string[], name: string): string[] {
 function nativeTarget(path: string[]): string[] | undefined {
 	const bucket = sdkBucket(path[0])
 	const id = path[1]
-	if (path.length !== 2 || !id || (bucket !== "billingAddress" && bucket !== "shippingAddress")) return
+	if (path.length !== 2 || !id || (bucket !== "billing_address" && bucket !== "shipping_address")) return
 	const core = Object.entries(CoreAddressFieldKeys).find(([wire, sdk]) => id === wire || id === sdk)
-	if (core || (bucket === "billingAddress" && id === "email")) return [bucket, core?.[1] ?? "email"]
+	if (core || (bucket === "billing_address" && id === "email")) return [bucket, core?.[1] ?? "email"]
 	const projection = Object.entries(BillingFieldProjections).find(([key, entry]) => id === entry.id || id === key)
-	if (projection && bucket === "billingAddress") return [bucket, projection[0]]
+	if (projection && bucket === "billing_address") return [bucket, projection[0]]
 }
 
 function normalizeIssue(issue: CheckoutValidationIssue, explicit: boolean): CheckoutValidationIssue {
@@ -100,12 +100,15 @@ function normalizeIssue(issue: CheckoutValidationIssue, explicit: boolean): Chec
 			? path[0]
 			: path.length === 2 && bucket
 				? path[1]
-				: explicit && path.length === 3 && (bucket === "billingAddress" || bucket === "shippingAddress") && path[1] === "additionalFields"
+				: explicit &&
+						path.length === 3 &&
+						(bucket === "billing_address" || bucket === "shipping_address") &&
+						path[1] === "additional_fields"
 					? path[2]
 					: undefined
 	if (!id) return issue
 	// Shipping Tax ID is excluded by the shared projection policy, independent of loaded definitions.
-	if (bucket === "shippingAddress" && isExcludedRegisteredField(id, "shipping")) return issue
+	if (bucket === "shipping_address" && isExcludedRegisteredField(id, "shipping")) return issue
 	const registeredFields: CheckoutRegisteredFieldReference[] = [{ id, bucket: path.length > 1 ? bucket : null }]
 	const qualified = !explicit && path.length === 1 ? qualifiedPath(id) : undefined
 	if (qualified?.length === 2 && qualified[1]) {

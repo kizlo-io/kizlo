@@ -7,16 +7,16 @@ import type { WP_CustomFields } from "./wordpress"
 
 describe("site-typed custom fields", () => {
 	it("preserves the generated field names and values on public content models", () => {
-		expectTypeOf<Post["custom"]>().toEqualTypeOf<{ company_name: string }>()
-		expectTypeOf<Page["custom"]>().toEqualTypeOf<{ featured: boolean }>()
+		expectTypeOf<NonNullable<Post["custom"]>>().toEqualTypeOf<{ company_name: string }>()
+		expectTypeOf<NonNullable<Page["custom"]>>().toEqualTypeOf<{ featured: boolean }>()
 		expectTypeOf<Category["custom"]>().toEqualTypeOf<{ blurb: string }>()
 		expectTypeOf<Tag["custom"]>().toEqualTypeOf<{ rank: number | null }>()
 	})
 
 	it("maps models through canonical managed-content schemas", () => {
-		expectTypeOf<PostCustomFields>().toEqualTypeOf<WP_CustomFields<"kizlo.postTypes.post">>()
-		expectTypeOf<PageCustomFields>().toEqualTypeOf<WP_CustomFields<"kizlo.postTypes.page">>()
+		expectTypeOf<PostCustomFields>().toEqualTypeOf<WP_CustomFields<"kizlo.post_types.post">>()
+		expectTypeOf<PageCustomFields>().toEqualTypeOf<WP_CustomFields<"kizlo.post_types.page">>()
 		expectTypeOf<CategoryCustomFields>().toEqualTypeOf<WP_CustomFields<"kizlo.taxonomies.category">>()
-		expectTypeOf<TagCustomFields>().toEqualTypeOf<WP_CustomFields<"kizlo.taxonomies.postTag">>()
+		expectTypeOf<TagCustomFields>().toEqualTypeOf<WP_CustomFields<"kizlo.taxonomies.post_tag">>()
 	})
 })

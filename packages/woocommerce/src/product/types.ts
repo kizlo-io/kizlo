@@ -14,20 +14,20 @@ export type WCK_Product = WP_EndpointData<"woocommerce.products.retrieve">
  * A different shape from {@link WCK_Product} for the same product. The Store API reports prices in
  * minor units and hides anything unpublished, so the two are not interchangeable.
  */
-export type WCSK_Product = WP_EndpointData<"woocommerce.store.products.list">[number]
+export type WCSK_Product = WP_EndpointData<"woocommerce.kizlo.products.list">["items"][number]
 
 /** The exact resolved custom-field shape configured for products on this WordPress site. */
-export type ProductCustomFields = WP_CustomFields<"kizlo.postTypes.product">
+export type ProductCustomFields = WP_CustomFields<"kizlo.post_types.product">
 
 /** A published Store API product that may carry Kizlo's fixed recommendation embeddings. */
-export type WCSK_ProductDetail = WP_EndpointData<"woocommerce.store.products.retrieve">
+export type WCSK_ProductDetail = WP_EndpointData<"woocommerce.kizlo.products.retrieve">
 
 /** A Store API product filtered to fields WooCommerce permits in embed context. */
-export type WCSK_ProductSummary = NonNullable<NonNullable<WCSK_ProductDetail["_embedded"]>["upsells"]>[number][number]
+export type WCSK_ProductSummary = WP_EndpointData<"woocommerce.kizlo.products.list">["items"][number]
 
 /** Collection counts, with the `kizlo` block the route interceptor adds. */
-export type WCSK_ProductCollectionData = WP_EndpointData<"woocommerce.store.products.collectionData.retrieve">
+export type WCSK_ProductCollectionData = NonNullable<WP_EndpointData<"woocommerce.kizlo.products.collection_data.retrieve">>
 
-export type WCSK_ProductCollectionDataTaxonomy = WCSK_ProductCollectionData["kizlo"]["taxonomy_counts"][number]
+export type WCSK_ProductCollectionDataTaxonomy = WCSK_ProductCollectionData["taxonomy_terms"][number]
 
-export type WCSK_ProductCollectionDataAttribute = WCSK_ProductCollectionData["kizlo"]["attribute_counts"][number]
+export type WCSK_ProductCollectionDataAttribute = WCSK_ProductCollectionData["attribute_terms"][number]

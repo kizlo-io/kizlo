@@ -1,4 +1,5 @@
-import { createKizloClient } from "kizlo/tanstack-start"
-import { contract } from "./server/generated"
+import { createIsomorphicFn } from "@tanstack/react-start"
 
-export const client = createKizloClient(contract, { url: import.meta.env.VITE_KIZLO_BASE_URL })
+export const getClient = createIsomorphicFn()
+	.server(async () => (await import("./server")).client)
+	.client(async () => (await import("./browser")).getBrowserClient())

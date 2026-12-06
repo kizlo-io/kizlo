@@ -11,6 +11,7 @@ import { assertGeneratedClientCompiles, type GeneratedClientCheck, GeneratedClie
  * names nothing else, which keeps the stub to the two declarations the generator always emits.
  */
 const KIZLO_TYPES = `export type WP_Client<T> = T
+export type WP_Introspection<T extends object, A extends "browser" | "server"> = T
 export interface WordPressClientRegistry {}
 `
 
@@ -22,7 +23,7 @@ function kizloTypes(): string {
 }
 
 function document(schemas: Record<string, IntrospectionSchema>): IntrospectionDocument {
-	return { version: "1.1", hash: `sha256:${"a".repeat(64)}`, schemas, apis: {}, diagnostics: [] }
+	return { version: "1.2", hash: `sha256:${"a".repeat(64)}`, schemas, apis: {}, diagnostics: [] }
 }
 
 async function check(schemas: Record<string, IntrospectionSchema>): Promise<GeneratedClientCheck> {

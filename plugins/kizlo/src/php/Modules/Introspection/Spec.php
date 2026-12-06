@@ -13,7 +13,7 @@ namespace Kizlo\Modules\Introspection;
  */
 final class Spec
 {
-    public const TYPES = ['string', 'integer', 'number', 'boolean', 'object', 'array', 'file'];
+    public const TYPES = ['string', 'integer', 'number', 'boolean', 'object', 'array', 'file', 'null'];
 
     /**
      * Operation names that map onto CRUD. Any lowercase snake_case name is legal,
@@ -127,6 +127,7 @@ final class Spec
         'object'  => ['default', 'properties', 'additionalProperties', 'patternProperties', 'minProperties', 'maxProperties', '$extends'],
         'array'   => ['default', 'items', 'minItems', 'maxItems', 'uniqueItems'],
         'file'    => ['format'],
+        'null'    => [],
     ];
 
     /**

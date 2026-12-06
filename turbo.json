@@ -11,7 +11,9 @@
 				"KIZLO_WP_SECRET",
 				"KIZLO_WP_URL",
 				"KIZLO_WP_USERNAME",
-				"NEXT_PUBLIC_KIZLO_BASE_URL",
+				"NEXT_PUBLIC_KIZLO_WP_URL",
+				"PUBLIC_KIZLO_WP_URL",
+				"VITE_KIZLO_WP_URL",
 				"KIZLO_WP_APP_PASSWORD",
 				"REVALIDATE_SECRET",
 				"GITHUB_TOKEN"
@@ -46,6 +48,6 @@
 	},
 	"concurrency": "20",
 	"//": "Every app reads the root `.env` through dotenv-cli, so its contents are a build input rather than an environment Turbo can hash.",
-	"globalDependencies": [".env"],
+	"globalDependencies": [".env", "introspection.ts"],
 	"globalPassThroughEnv": ["NODE_ENV", "CI", "VERCEL", "VERCEL_ENV", "VERCEL_URL", "NEXT_RUNTIME", "npm_lifecycle_event"]
 }

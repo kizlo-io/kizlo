@@ -1,31 +1,33 @@
 import { NumberLike } from "@kizlo/shared"
 import z from "zod/v4"
+import type { WP_Schema } from "../wordpress/types"
 
 export const LIST_ORDER = ["asc", "desc"] as const
+
 export const ListOrder = z.enum(LIST_ORDER)
-export type ListOrder = z.infer<typeof ListOrder>
+export type ListOrder = WP_Schema<"kizlo.final.list_order">
 
 export const ListMetadata = z.object({
 	page: z.number(),
-	totalItems: z.number(),
-	totalPages: z.number(),
-	nextPage: z.number().nullable(),
-	prevPage: z.number().nullable(),
-	hasNextPage: z.boolean(),
-	hasPrevPage: z.boolean(),
+	total_items: z.number(),
+	total_pages: z.number(),
+	next_page: z.number().nullable(),
+	prev_page: z.number().nullable(),
+	has_next_page: z.boolean(),
+	has_prev_page: z.boolean(),
 })
-export type ListMetadata = z.infer<typeof ListMetadata>
+export type ListMetadata = WP_Schema<"kizlo.final.list_metadata">
 
 export const CurrencyFormat = z.object({
-	currencyCode: z.string(),
-	currencySymbol: z.string(),
-	currencyPrefix: z.string(),
-	currencySuffix: z.string(),
-	currencyMinorUnit: z.number(),
-	currencyDecimalSeparator: z.string(),
-	currencyThousandSeparator: z.string(),
+	currency_code: z.string(),
+	currency_symbol: z.string(),
+	currency_prefix: z.string(),
+	currency_suffix: z.string(),
+	currency_minor_unit: z.number(),
+	currency_decimal_separator: z.string(),
+	currency_thousand_separator: z.string(),
 })
-export type CurrencyFormat = z.infer<typeof CurrencyFormat>
+export type CurrencyFormat = WP_Schema<"kizlo.final.currency_format">
 
 export const IdentifierInput = z.union([NumberLike, z.string()])
 export type IdentifierInput = z.output<typeof IdentifierInput>
@@ -36,16 +38,5 @@ export const customFieldsSchema = <TCustom extends object>() =>
 		(value) => typeof value === "object" && value !== null && !Array.isArray(value),
 		"Expected custom fields to be an object",
 	)
-
-export const PreviewTokenPayload = z.object({
-	id: z.number(),
-	parent: z.number(),
-	expires: z.number(),
-})
-export type PreviewTokenPayload = z.infer<typeof PreviewTokenPayload>
-
-export const PreviewTokenData = z.object({
-	hash: z.string(),
-	payload: PreviewTokenPayload,
-})
-export type PreviewTokenData = z.infer<typeof PreviewTokenData>
+export type PreviewTokenPayload = WP_Schema<"kizlo.final.preview_token_payload">
+export type PreviewTokenData = WP_Schema<"kizlo.final.preview_token_data">

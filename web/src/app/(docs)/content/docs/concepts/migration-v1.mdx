@@ -1,0 +1,60 @@
+---
+title: Migrate to direct clients
+description: Replace the application RPC layer with direct WordPress endpoints.
+---
+
+Upgrade the WordPress core and companion plugins together with the SDK. Deploy the changed plugins before switching frontend traffic; an older CMS does not serve the new content, auth, or public settings endpoints.
+
+## Replace setup and clients
+
+Install `kizlo` in your existing framework app and follow [Installation](/docs/installation). `create` and `init` are removed; the repository templates remain runnable examples. `dir` now names the output directory directly. Remove `alias` and the old `dir` object.
+
+Generate `introspection.ts` with shared types, both endpoint maps, and `eventIntrospection`. Import `browserIntrospection` or `serverIntrospection` from it and pass it through the matching `browserIntrospection` or `serverIntrospection` option. Remove the previous `introspection.browser.ts` output. Delete the old `contract.json` and generated procedure barrel. Remove `createKizlo`, custom backend procedures/middleware, and application API proxy routes. Replace `createIntegration` with `createBrowserIntegration` or `createServerIntegration`. Only server integrations accept `events`. Import feature integrations from their `/browser` or `/server` entry. Register them in `createServerClient` with `siteSecret` and `eventIntrospection`, keep the webhook route, and mount `server.handler` there through the framework wrapper. Use `createBrowserClient` only in the browser. Use `serverIntrospection` for every server client, including SSR. A URL alone supports guest/user calls; adding service credentials enables administrator operations on the same client.
+
+## Move integration procedures
+
+Register custom application APIs in your WordPress plugin with [`kizlo_register_route`](/docs/php/functions/register-route).
+Declare `id`, `operation`, inputs, responses, and access alongside the callback. Generation exposes the endpoint directly
+on both clients according to its access policy. Keep browser behavior and pure helpers in the matching integration factory's `setup`;
+keep signed event handlers in `events`.
+
+The bundled WooCommerce APIs now live under `/wp-json/kizlo/v1/woocommerce`, including cart mutations, checkout,
+product reads and filters, and order retrieval. Their handlers execute inside WordPress using WooCommerce's PHP services. Product retrieval accepts `preview_token`; WordPress verifies its signature and parent binding before returning unpublished product data.
+CF7 submissions live at `/wp-json/kizlo/v1/cf7/{form_id}`. Neither needs an application API route or a TypeScript procedure wrapper.
+
+## Update calls
+
+| Before | Direct API |
+| --- | --- |
+| `client.posts.get(...)` | `client.kizlo.content.post.retrieve(...)` |
+| `client.pages.get(...)` | `client.kizlo.content.page.retrieve(...)` |
+| `client.settings.get()` | `client.kizlo.site.retrieve()` for public settings |
+| `client.seo.homepage()` | `client.kizlo.seo.homepage.retrieve()` |
+| `client.woocommerce.cart.get()` | `client.woocommerce.kizlo.cart.retrieve()` |
+| `client.woocommerce.checkout.confirm(...)` | `client.woocommerce.kizlo.checkout.create(...)` |
+| `client.cf7.submit(...)` | `client.cf7.forms.submit(...)` |
+
+Kizlo WordPress endpoints now perform the former SDK transformations. Request and response fields use snake_case: `per_page`, `preview_token`, `billing_address`, `additional_fields`, and `expected_total`. Rendered post fields are strings at `title` and `content`. Protected content returns `content: null` and `custom: null`. Lists return `{ items, meta }`. Remove SDK deserializers; consume the generated response directly.
+
+Results use `{ data, error, status, headers }`. Failures have `data: null`; codes are native WordPress/plugin codes instead of the former uppercase procedure aliases. Normal calls still return results; `.call()` still returns data or throws. Endpoint options carry cancellation and native headers. Rich RPC serialization and custom backend TypeScript procedure registration are removed. Generated endpoint names preserve snake_case, such as `cart.add_item.create()`. Use the matching `browserIntrospection` or `serverIntrospection` client option; move token and cart configuration into Clerk and WooCommerce integrations.
+
+## Move trust to WordPress
+
+Configure [JWT verification](/docs/concepts/authentication), allowed origins, and CAPTCHA in WordPress. Remove forwarded user-email, unsigned guest-ID, geo, and caller-supplied comment attribution headers. App user creation may allow unverified email, but that identity cannot acquire an existing customer.
+
+Old frontend-owned guest cookies cannot establish a signed WooCommerce Cart-Token session. Start a fresh guest cart during cutover; schedule the change around active checkouts. Verified customers recover their saved cart by verified email. Provider mappings and profile webhooks are no longer login dependencies.
+
+Native WordPress cookie+nonce and Application Password operations remain available to authorized callers. Customer checkout rejects provider-driven WordPress account creation; use the auth provider's signup flow. Optional app webhooks and framework SEO/cache helpers remain standalone server utilities.
+
+## Generate events from WordPress
+
+Move custom event schemas into `kizlo_register_event`, then regenerate and bind handlers to `eventIntrospection["your.event"]`. Existing unregistered events can still be delivered, but have no generated contract. Signed payloads that violate a registered receiver contract return 422. Handler failures keep their configured log or retry policy.
+
+
+Regenerate existing endpoint maps to include route access metadata. The SDK selects credentials per endpoint: administrator routes use service credentials, while public, authenticated, and custom routes retain their integration-supplied shopper identity or proof. Remove integration setup checks for a fixed `authentication` mode; request hooks can read `context.access` instead.
+
+## Supply shared runtime services
+
+Mount the framework integration or provide generic client `adapters` for cookies, incoming headers, logging, request context, and geo. Integration setup now exposes `introspection` instead of `object`, plus typed `wordpress`, `cookies`, and `logger` services. Server context exposes an async incoming `headers` store and `getConnInfo()`; request scoping stays internal without an invocation mode. See [integration context](/docs/reference/functions/create-integration#use-shared-context).
+
+WooCommerce uses context cookies by default. Keep `cartSession` only for an explicit persistence override, and await `clearCartSession()` because cookie adapters may be async.

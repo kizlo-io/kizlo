@@ -568,6 +568,7 @@ class Registry
         return Document::finalize([
             'schemas'     => $schemas,
             'apis'        => $apis,
+            'events'      => \Kizlo\Modules\Webhook\EventRegistry::collect($schemas, $diagnostics),
             'diagnostics' => $diagnostics->sorted(),
         ]);
     }

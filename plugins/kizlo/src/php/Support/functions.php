@@ -100,7 +100,7 @@ function kizlo_is_application_password_authenticated(): bool
 }
 
 /**
- * Register an admin-only REST API endpoint under `kizlo/v1`.
+ * Register a REST API endpoint under `kizlo/v1`, defaulting to administrator access.
  *
  * Passing an `id` opts the route into introspection. The declaration is then flat:
  * the same array configures the WordPress route, drives its request validation and
@@ -115,7 +115,10 @@ function kizlo_is_application_password_authenticated(): bool
  *     @type string          $route       Required. Route pattern, e.g. kizlo_route('/orders/:id').
  *     @type string          $method      Required. One HTTP method. Arrays are not supported.
  *     @type callable        $callback    Required. Handler receiving WP_REST_Request.
- *     @type array           $args        Optional. Legacy per-parameter rules. Not used with `input`.
+ *     @type string          $access      Optional. admin (default), public, authenticated, or custom.
+ *     @type callable        $permission_callback Optional. Additional permission check. Requires explicit access;
+ *                                             required for custom access. Receives WP_REST_Request.
+ *     @type array           $args        Optional. Per-parameter rules for routes without an id.
  *
  *     @type string          $id          Optional. API ID that groups this route's operations.
  *     @type string          $operation   Operation name. Prefer list|retrieve|create|update|delete.
@@ -611,6 +614,15 @@ function kizlo_include_taxonomy(string $taxonomy): void
     add_filter('kizlo_included_taxonomies', function (array $taxonomies) use ($taxonomy): array {
         $taxonomies[] = $taxonomy;
         return $taxonomies;
+    });
+}
+
+/** Register the payload contract of an outgoing WordPress webhook event. */
+function kizlo_register_event(array $event): void
+{
+    add_filter('kizlo_introspection_events', static function (array $events) use ($event): array {
+        $events[] = $event;
+        return $events;
     });
 }
 

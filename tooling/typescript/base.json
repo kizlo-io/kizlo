@@ -4,7 +4,9 @@
 	"compilerOptions": {
 		"paths": {
 			"kizlo": ["${configDir}/../kizlo/src/index.ts"],
-			"kizlo/react": ["${configDir}/../kizlo/src/react.tsx"],
+			"kizlo/browser": ["${configDir}/../kizlo/src/browser.ts"],
+ "kizlo/server": ["${configDir}/../kizlo/src/server.ts"],
+ "kizlo/react": ["${configDir}/../kizlo/src/react.tsx"],
 			"kizlo/config": ["${configDir}/../kizlo/src/config.ts"],
 			"kizlo/test": ["${configDir}/../kizlo/src/test/index.ts"],
 			// Not a published entry and cannot become one: it constructs the generated client, whose
@@ -15,8 +17,13 @@
 			"kizlo/nextjs/server": ["${configDir}/../kizlo/src/integrations/nextjs/server.ts"],
 			"@kizlo/cf7": ["${configDir}/../cf7/src/index.ts"],
 			"@kizlo/cf7/test": ["${configDir}/../cf7/src/test/index.ts"],
+			"@kizlo/clerk": ["${configDir}/../clerk/src/index.ts"],
+			"@kizlo/clerk/browser": ["${configDir}/../clerk/src/browser.ts"],
+			"@kizlo/clerk/server": ["${configDir}/../clerk/src/server.ts"],
 			"@kizlo/shared": ["${configDir}/../shared/src/index.ts"],
 			"@kizlo/woocommerce": ["${configDir}/../woocommerce/src/index.ts"],
+			"@kizlo/woocommerce/browser": ["${configDir}/../woocommerce/src/browser.ts"],
+			"@kizlo/woocommerce/server": ["${configDir}/../woocommerce/src/server.ts"],
 			"@kizlo/woocommerce/test": ["${configDir}/../woocommerce/src/test/index.ts"],
 		}
 	}
